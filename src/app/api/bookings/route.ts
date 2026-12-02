@@ -8,7 +8,7 @@ import { notify } from "@/lib/notifications";
 // Public booking submission — no account required.
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "local";
-  if (!rateLimit(`booking:${ip}`, 5, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`booking:${ip}`, 5, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const body = await req.json().catch(() => null);
   if (!body?.propertyId) return jsonError("MISSING_FIELDS");

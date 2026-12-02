@@ -62,18 +62,49 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// ---------- rate limiting (in-memory, per-process; adequate for hackathon scope) ----------
-const buckets = new Map<string, { count: number; resetAt: number }>();
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
+// ---------- rate limiting ----------
+// In-memory fast path plus a persistent database window so limits hold across
+// serverless instances (production). Falls back to memory-only if the DB write fails.
+const memoryBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function memoryLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
-  const b = buckets.get(key);
+  const b = memoryBuckets.get(key);
   if (!b || b.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
+    memoryBuckets.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }
   if (b.count >= limit) return false;
   b.count++;
   return true;
+}
+
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+  db?: { rateLimit: any },
+): Promise<boolean> {
+  if (!db) return memoryLimit(key, limit, windowMs);
+  const now = new Date();
+  const windowEnd = new Date(now.getTime() + windowMs);
+  try {
+    const existing = await db.rateLimit.findFirst({
+      where: { key, windowEnd: { gt: now } },
+      orderBy: { windowEnd: "desc" },
+    });
+    if (!existing) {
+      await db.rateLimit.create({ data: { key, count: 1, windowEnd } });
+      // opportunistic cleanup of expired windows
+      db.rateLimit.deleteMany({ where: { windowEnd: { lt: now } } }).catch(() => {});
+      return true;
+    }
+    if (existing.count >= limit) return false;
+    await db.rateLimit.update({ where: { id: existing.id }, data: { count: { increment: 1 } } });
+    return true;
+  } catch {
+    return memoryLimit(key, limit, windowMs);
+  }
 }
 
 // ---------- validation helpers ----------
@@ -102,4 +133,24 @@ export function parseFacilities(json: string): string[] {
 
 export function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+}
+
+// ---------- production app URL ----------
+export function appUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    "http://localhost:3000"
+  );
+}
+
+// ---------- production app URL ----------
+export function appUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    "http://localhost:3000"
+  );
 }

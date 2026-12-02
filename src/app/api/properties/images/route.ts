@@ -61,7 +61,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (body.action === "DELETE") {
     await prisma.propertyImage.delete({ where: { id: image.id } });
-    deleteFile("propertyImages", image.storagePath);
+    await deleteFile("propertyImages", image.storagePath);
     // if it was cover, promote first remaining
     const remaining = await prisma.propertyImage.findFirst({ where: { propertyId: property.id }, orderBy: { displayOrder: "asc" } });
     if (remaining) await prisma.propertyImage.update({ where: { id: remaining.id }, data: { isCover: true } });

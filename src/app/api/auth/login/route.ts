@@ -6,7 +6,7 @@ import { jsonError } from "@/lib/api";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "local";
-  if (!rateLimit(`login:${ip}`, 10, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`login:${ip}`, 10, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const body = await req.json().catch(() => null);
   if (!body?.email || !body?.password) return jsonError("MISSING_FIELDS");

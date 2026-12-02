@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
 
   // Phase 1: validate PIN
   if (!body.fullName) {
-    if (!rateLimit(`pin:${ip}`, 5, 60_000)) return jsonError("PIN_RATE_LIMITED", 429);
+    if (!await rateLimit(`pin:${ip}`, 5, 60_000, prisma)) return jsonError("PIN_RATE_LIMITED", 429);
 
     const invitations = await prisma.tenantInvitation.findMany({
       where: { revokedAt: null, usedAt: null, pinExpiresAt: { gt: new Date() } },
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const match = invitations.find((i) => bcrypt.compareSync(pin, i.pinHash));
     if (!match) {
       // distinguish expired/used/revoked only if PIN matches one of those (rate-limited too)
-      if (!rateLimit(`pin2:${ip}`, 5, 60_000)) return jsonError("PIN_RATE_LIMITED", 429);
+      if (!await rateLimit(`pin2:${ip}`, 5, 60_000, prisma)) return jsonError("PIN_RATE_LIMITED", 429);
       const others = await prisma.tenantInvitation.findMany({
         where: { revokedAt: null, usedAt: null, pinExpiresAt: { lte: new Date() } },
         select: { pinHash: true },
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Phase 2: complete registration
-  if (!rateLimit(`pinreg:${ip}`, 5, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`pinreg:${ip}`, 5, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const invitation = await prisma.tenantInvitation.findUnique({ where: { id: String(body.invitationId) } });
   if (!invitation || invitation.usedAt || invitation.revokedAt || invitation.pinExpiresAt < new Date()) {

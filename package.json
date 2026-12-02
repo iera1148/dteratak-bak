@@ -6,13 +6,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "provider:sqlite": "node scripts/set-provider.js sqlite",
+    "provider:pg": "node scripts/set-provider.js postgresql",
+    "migrate:pg": "node scripts/set-provider.js postgresql && prisma migrate deploy",
+    "verify:supabase-storage": "tsx scripts/verify-supabase-storage.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
+    "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^2.4.3",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.469.0",
@@ -21,7 +26,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "prisma": "^6.2.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -29,10 +35,9 @@
     "@types/pdfkit": "^0.13.8",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
-    "prisma": "^6.2.1",
-    "tailwindcss": "^3.4.17",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

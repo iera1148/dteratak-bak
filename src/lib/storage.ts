@@ -1,7 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-// Persistent local file storage (equivalent to object storage buckets, organised by category).
+// Storage abstraction with two backends, selected by environment:
+//  - SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY set  -> Supabase Storage (production)
+//  - otherwise                                     -> local filesystem (development)
+// Storage paths are backend-agnostic: "<bucketDir>/<filename>" e.g. "property-images/uuid-x.jpg".
+// For Supabase, bucketDir maps to the Supabase bucket name.
+
 const STORAGE_ROOT = path.join(process.cwd(), "storage");
 
 export const BUCKETS = {
@@ -16,22 +22,55 @@ export const BUCKETS = {
 
 export type Bucket = keyof typeof BUCKETS;
 
-function bucketPath(bucket: Bucket, rel: string): string {
-  return path.join(STORAGE_ROOT, BUCKETS[bucket], rel);
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const IS_SUPABASE_STORAGE = Boolean(SUPABASE_URL && SUPABASE_SERVICE_KEY);
+
+let supabase: SupabaseClient | null = null;
+function sb(): SupabaseClient {
+  if (!supabase) {
+    supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_KEY!, {
+      auth: { persistSession: false },
+    });
+  }
+  return supabase;
+}
+
+export async function ensureSupabaseBuckets(): Promise<void> {
+  if (!IS_SUPABASE_STORAGE) return;
+  for (const bucket of Object.values(BUCKETS)) {
+    const isPublic = bucket === BUCKETS.propertyImages; // homestay photos are public; rental photos stay gated by app auth
+    const { error } = await sb().storage.createBucket(bucket, { public: isPublic });
+    if (error && !String(error.message).includes("already exists")) {
+      console.error(`bucket ${bucket}:`, error.message);
+    }
+  }
 }
 
 export async function saveFile(bucket: Bucket, filename: string, data: Buffer): Promise<string> {
-  // returns storage path relative to storage root: "<bucket>/<rel>"
   const safe = filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+  const rel = `${crypto.randomUUID()}-${safe}`;
+  if (IS_SUPABASE_STORAGE) {
+    const { error } = await sb().storage.from(BUCKETS[bucket]).upload(rel, data, {
+      contentType: guessContentType(safe),
+      upsert: false,
+    });
+    if (error) throw new Error(`STORAGE_UPLOAD_FAILED: ${error.message}`);
+    return `${BUCKETS[bucket]}/${rel}`;
+  }
   const dir = path.join(STORAGE_ROOT, BUCKETS[bucket]);
   fs.mkdirSync(dir, { recursive: true });
-  const rel = `${crypto.randomUUID()}-${safe}`;
   fs.writeFileSync(path.join(dir, rel), data);
   return `${BUCKETS[bucket]}/${rel}`;
 }
 
-export function readFile(bucket: Bucket, rel: string): Buffer | null {
-  const full = bucketPath(bucket, rel);
+export async function readFile(bucket: Bucket, rel: string): Promise<Buffer | null> {
+  if (IS_SUPABASE_STORAGE) {
+    const { data, error } = await sb().storage.from(BUCKETS[bucket]).download(rel);
+    if (error || !data) return null;
+    return Buffer.from(await data.arrayBuffer());
+  }
+  const full = path.join(STORAGE_ROOT, BUCKETS[bucket], rel);
   // prevent path traversal
   if (!full.startsWith(path.join(STORAGE_ROOT, BUCKETS[bucket]))) return null;
   try {
@@ -41,14 +80,26 @@ export function readFile(bucket: Bucket, rel: string): Buffer | null {
   }
 }
 
-export function deleteFile(bucket: Bucket, rel: string): void {
-  const full = bucketPath(bucket, rel);
+export async function deleteFile(bucket: Bucket, rel: string): Promise<void> {
+  if (IS_SUPABASE_STORAGE) {
+    await sb().storage.from(BUCKETS[bucket]).remove([rel]);
+    return;
+  }
+  const full = path.join(STORAGE_ROOT, BUCKETS[bucket], rel);
   if (!full.startsWith(path.join(STORAGE_ROOT, BUCKETS[bucket]))) return;
   try {
     fs.unlinkSync(full);
   } catch {
     // ignore
   }
+}
+
+// Public URL for published homestay photos (Supabase public bucket). For local dev, falls back to the API route.
+export function publicFileUrl(rel: string): string | null {
+  if (IS_SUPABASE_STORAGE) {
+    return `${SUPABASE_URL}/storage/v1/object/public/${rel}`;
+  }
+  return null;
 }
 
 export const IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -62,10 +113,14 @@ export function validateUpload(file: { size: number; type: string | null }, type
   return null;
 }
 
-export function contentTypeFor(pathname: string): string {
-  const ext = path.extname(pathname).toLowerCase();
+function guessContentType(name: string): string {
+  const ext = path.extname(name).toLowerCase();
   const map: Record<string, string> = {
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".pdf": "application/pdf",
   };
   return map[ext] || "application/octet-stream";
+}
+
+export function contentTypeFor(pathname: string): string {
+  return guessContentType(pathname);
 }

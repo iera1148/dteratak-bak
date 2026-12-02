@@ -2,9 +2,11 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Provider is switched between "sqlite" (local dev) and "postgresql" (production) by
+// scripts/set-provider.js before generate/push/migrate; see README "Deployment" section.
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 model Profile {
@@ -439,4 +441,16 @@ model AuditLog {
   entityId   String?
   metadata   String?
   createdAt  DateTime @default(now())
+}
+
+model RateLimit {
+  id        String   @id @default(cuid())
+  key       String
+  count     Int      @default(0)
+  windowEnd DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([key, windowEnd])
+  @@index([key])
 }

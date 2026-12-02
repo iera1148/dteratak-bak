@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (body.action === "DELETE") {
     const expense = await prisma.expense.findFirst({ where: { id: String(body.id), ownerId: user.id } });
     if (!expense) return jsonError("NOT_FOUND", 404);
-    if (expense.attachmentStoragePath) deleteFile("expenses", expense.attachmentStoragePath);
+    if (expense.attachmentStoragePath) await deleteFile("expenses", expense.attachmentStoragePath);
     await prisma.expense.delete({ where: { id: expense.id } });
     return NextResponse.json({ ok: true });
   }

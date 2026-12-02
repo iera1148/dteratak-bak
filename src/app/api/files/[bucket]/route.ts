@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ buck
   const user = await getSessionUser();
 
   async function serve(rel: string, bucketKey: Parameters<typeof readFile>[0]) {
-    const data = readFile(bucketKey, rel);
+    const data = await readFile(bucketKey, rel);
     if (!data) return jsonError("NOT_FOUND", 404);
     return new NextResponse(new Uint8Array(data), {
       headers: {

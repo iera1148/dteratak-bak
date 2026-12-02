@@ -26,6 +26,6 @@ export async function POST(req: NextRequest) {
   const rel = await saveFile("duitnowQr", file.name, buf);
   const old = property.paymentSetting?.duitnowQrStoragePath;
   await prisma.ownerPaymentSetting.update({ where: { propertyId }, data: { duitnowQrStoragePath: rel } });
-  if (old) deleteFile("duitnowQr", old);
+  if (old) await deleteFile("duitnowQr", old);
   return NextResponse.json({ ok: true });
 }

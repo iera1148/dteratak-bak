@@ -10,7 +10,7 @@ import bcrypt from "bcryptjs";
 // Owner registration: role is assigned server-side, never from client input.
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "local";
-  if (!rateLimit(`register:${ip}`, 5, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`register:${ip}`, 5, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const body = await req.json().catch(() => null);
   if (!body) return jsonError("MISSING_FIELDS");

@@ -3,6 +3,11 @@ node_modules
 storage/
 prisma/dev.db
 prisma/dev.db-journal
-dev.db
-dev.db-journal
-.env*
+*.db
+*.db-journal
+.env
+.env*.local
+.vercel
+*.log
+tsconfig.tsbuildinfo
+next-env.d.ts

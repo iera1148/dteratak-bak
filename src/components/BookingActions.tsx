@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Phone, FileDown, Eye, X } from "lucide-react";
 import { fmtMYR, fmtDate, fmtDateTime } from "@/lib/i18n";
-import { waLink } from "@/lib/utils";
+import { waLink, appUrl } from "@/lib/utils";
 
 export default function BookingActions({
   lang, booking,
@@ -51,7 +51,7 @@ export default function BookingActions({
 
   const waBase = `Salam sejahtera ${booking.guestName}!`;
   const waTemplates: Record<string, string> = {
-    APPROVED: `${waBase}\n\nPermohonan tempahan anda untuk ${booking.propertyName} telah diluluskan.\n\nNo. Tempahan: ${booking.bookingReference}\nTarikh Daftar Masuk: ${fmtDate(booking.checkInDate, lang)}\nTarikh Daftar Keluar: ${fmtDate(booking.checkOutDate, lang)}\nJumlah Tempahan: ${fmtMYR(booking.totalAmount)}\n\nSila lengkapkan bayaran melalui pautan penjejakan tempahan anda. Terima kasih kerana memilih D'Teratak Bak.`,
+    APPROVED: `${waBase}\n\nPermohonan tempahan anda untuk ${booking.propertyName} telah diluluskan.\n\nNo. Tempahan: ${booking.bookingReference}\nTarikh Daftar Masuk: ${fmtDate(booking.checkInDate, lang)}\nTarikh Daftar Keluar: ${fmtDate(booking.checkOutDate, lang)}\nJumlah Tempahan: ${fmtMYR(booking.totalAmount)}\n\nSila lengkapkan bayaran dan semak tempahan anda melalui pautan berikut:\n${appUrl()}/track/${booking.bookingReference}\n\nTerima kasih kerana memilih D'Teratak Bak.`,
     CONFIRMED: `Terima kasih kerana memilih D'Teratak Bak!\n\nBayaran anda telah disahkan dan tempahan anda kini disahkan.\n\nNo. Tempahan: ${booking.bookingReference}\nPenginapan: ${booking.propertyName}\nTarikh Daftar Masuk: ${fmtDate(booking.checkInDate, lang)}\nTarikh Daftar Keluar: ${fmtDate(booking.checkOutDate, lang)}\n\nKami menantikan kedatangan anda!`,
     PENDING: `${waBase}\n\nPermohonan tempahan anda (${booking.bookingReference}) untuk ${booking.propertyName} telah diterima dan sedang disemak.`,
     REJECTED: `${waBase}\n\nMohon maaf, permohonan tempahan ${booking.bookingReference} tidak dapat diluluskan.${remarks ? `\nSebab: ${remarks}` : ""}`,

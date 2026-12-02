@@ -8,7 +8,7 @@ import { notify, recalcBookingPaymentStatus } from "@/lib/notifications";
 // Guest uploads payment receipt via secure tracking link (no account).
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "local";
-  if (!rateLimit(`guestpay:${ip}`, 10, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`guestpay:${ip}`, 10, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const form = await req.formData();
   const bookingId = String(form.get("bookingId") || "");

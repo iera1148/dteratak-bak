@@ -10,7 +10,7 @@ import { rateLimit } from "@/lib/utils";
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user || user.role !== "TENANT") return jsonError("UNAUTHORIZED", 401);
-  if (!rateLimit(`tenantpay:${user.id}`, 10, 60_000)) return jsonError("RATE_LIMITED", 429);
+  if (!await rateLimit(`tenantpay:${user.id}`, 10, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
   const tenancy = await prisma.tenancy.findFirst({
     where: { profileId: user.id, status: { in: ["ACTIVE", "UPCOMING"] } },
