@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --emerald: #145c43;
+  --forest: #123d32;
+  --sage: #87a98c;
+  --mint: #e8f4ec;
+  --ivory: #faf8f2;
+  --gold: #c5a46d;
+  --charcoal: #26332d;
+}
+
+body {
+  background: var(--ivory);
+  color: var(--charcoal);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#145C43] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123D32] disabled:opacity-60;
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#C5A46D] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-60;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#145C43] px-5 py-2.5 text-sm font-semibold text-[#145C43] transition hover:bg-[#E8F4EC] disabled:opacity-60;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:opacity-60;
+  }
+  .input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition focus:border-[#145C43] focus:ring-2 focus:ring-[#145C43]/20;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-gray-700;
+  }
+  .card {
+    @apply rounded-xl border border-gray-100 bg-white shadow-sm;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .table-th {
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500;
+  }
+  .table-td {
+    @apply px-4 py-3 text-sm text-gray-700;
+  }
+}
