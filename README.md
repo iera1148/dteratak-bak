@@ -55,7 +55,8 @@ A Malaysian accommodation platform combining **short-term homestay reservations*
 |---|---|
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide icons |
 | Backend | Next.js API routes (server-side authorisation on every endpoint) |
-| Database | PostgreSQL-style relational schema via **Prisma** (SQLite for zero-config dev; swap the datasource to PostgreSQL/Supabase for production — the schema is portable) |
+| Database | **Prisma ORM** — SQLite for local dev, **Supabase PostgreSQL** for production (switch via `npm run provider:pg` + migrations) |
+| Storage | **Supabase Storage** in production (env-driven adapter; local filesystem in dev) — private files gated by per-request authorisation |
 | Auth | Session-cookie authentication with `sha256`-hashed session tokens, bcrypt password hashing, server-assigned roles |
 | Storage | Persistent local file storage organised by bucket (equivalent of object storage), served through an authorisation-checked `/api/files/[bucket]` route with path-traversal protection |
 | Charts | Recharts |
@@ -104,6 +105,77 @@ A demo booking `DTB-2026-0001` exists; its tracking link can be recovered via **
 - Rate limiting on login, registration, PIN validation, booking submission and tracking lookup
 - Financial integrity: verified payments only count as income; duplicate verification blocked; refunds tracked separately from income; refundable deposits kept out of earned revenue
 - Audit logs for sensitive actions
+
+---
+
+## Deployment to Vercel + Supabase (production)
+
+### 1. Supabase setup
+
+1. Create a free project at [supabase.com](https://supabase.com) (region closest to Malaysia: Singapore).
+2. **Database** — under *Project Settings → Database → Connection string*, copy:
+   - the **pooled** connection string (port `6543`, Transaction pooler) → `DATABASE_URL` (used by the app at runtime)
+   - the **direct** connection string (port `5432`) → `DIRECT_URL` (used for migrations)
+3. **Storage** — buckets are created automatically by the app on first upload (`ensureSupabaseBuckets`), or run `npx tsx scripts/verify-supabase-storage.ts` to check/create them:
+   - `property-images` (public — only published-homestay access is served through the app's authorised file route)
+   - `homestay-receipts`, `rental-receipts`, `tenancy-agreements`, `maintenance`, `expenses`, `duitnow-qr` (private)
+   All private files are streamed through `/api/files/[bucket]` with per-request ownership checks — never via direct public URLs.
+4. Copy `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and **`SUPABASE_SERVICE_ROLE_KEY`** (server-only) from *Settings → API*.
+
+### 2. Migrate the database (PostgreSQL)
+
+```bash
+# point .env at Supabase first (see .env.example)
+npm run provider:pg            # switch prisma/schema.prisma provider to postgresql
+npx prisma migrate deploy      # or: npx prisma db push  (creates full schema)
+npx tsx scripts/verify-supabase-storage.ts   # verifies DB + all buckets
+```
+
+To transfer existing local demo data (optional — skip for a fresh production start):
+
+```bash
+npm run provider:sqlite && npx tsx prisma/seed.ts   # nothing to do — dev data stays in SQLite
+# For a data copy, use a small script with prisma.$transaction inserts; identifiers and
+# password hashes are preserved verbatim since the schema is identical.
+```
+
+Then build for production:
+
+```bash
+npm run provider:pg && npm run build   # schema must be postgresql for the production image
+```
+
+> Remember: before switching back to local development, run `npm run provider:sqlite`.
+
+### 3. GitHub repository
+
+```bash
+git remote add origin git@github.com:<your-username>/dteratak-bak.git   # private repo recommended
+git push -u origin main
+```
+
+`.gitignore` already excludes `.env`, `*.db`, `storage/`, `.next` and `node_modules` — verify with `git status` that no secrets or database files are staged before pushing.
+
+### 4. Vercel
+
+1. Import the `dteratak-bak` repository at [vercel.com/new](https://vercel.com/new) (Next.js is auto-detected).
+2. Set **Environment Variables** (Production + Preview):
+   `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL=https://<your-project>.vercel.app`
+3. Deploy. `postinstall` runs `prisma generate`; the build uses the Node.js runtime (no Edge).
+4. Run migrations once against production: `DATABASE_URL=<direct-url> npx prisma migrate deploy` from your machine, or `npx prisma db push` with `DATABASE_URL` pointed at the direct connection.
+
+Notes:
+- Tracking links and WhatsApp templates use `NEXT_PUBLIC_APP_URL` (falling back to Vercel's automatic `VERCEL_URL`), never hardcoded localhost.
+- Uploads go through server routes to Supabase Storage; with files ≤5MB this fits Vercel's request limits. For larger files later, switch to signed direct-to-storage uploads.
+- Demo credentials from development are **not** auto-seeded to production. Create dedicated demo accounts through the normal owner registration flow on the deployed site.
+
+### 5. Backup & recovery
+
+- **Database**: Supabase → *Database → Backups* (daily on free tier); for manual export use `pg_dump "$DATABASE_URL" > backup.sql` and restore with `psql`.
+- **Storage**: Supabase does not auto-backup buckets; export critical documents periodically via the dashboard or `supabase storage` CLI.
+- **Code**: Git is the source of truth; redeploy from any commit via Vercel.
+
+---
 
 ## Known limitations (documented by design)
 
