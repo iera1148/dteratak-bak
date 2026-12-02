@@ -5,7 +5,7 @@ generator client {
 // Provider is switched between "sqlite" (local dev) and "postgresql" (production) by
 // scripts/set-provider.js before generate/push/migrate; see README "Deployment" section.
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
