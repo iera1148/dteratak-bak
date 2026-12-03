@@ -262,7 +262,7 @@ export const dict = {
   delete: { bm: "Padam", en: "Delete" },
   edit: { bm: "Edit", en: "Edit" },
   manage_photos: { bm: "Urus Gambar", en: "Manage Photos" },
-  photos_counter: { bm: "{n} / 10 gambar dimuat naik", en: "{n} / 10 photos uploaded" },
+  photos_counter: { bm: "{n} / 30 gambar dimuat naik", en: "{n} / 30 photos uploaded" },
   set_cover: { bm: "Jadikan Kulit Hadapan", en: "Set as Cover" },
   upload_photos: { bm: "Muat Naik Gambar", en: "Upload Photos" },
   remove_photo: { bm: "Buang", en: "Remove" },
