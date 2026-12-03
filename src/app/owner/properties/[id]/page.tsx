@@ -39,7 +39,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
       </div>
 
       <PhotoManager propertyId={property.id} images={property.images} lang={lang} />
-      <PropertyForm lang={lang} existing={property} />
+      <PropertyForm key={property.updatedAt.toISOString()} lang={lang} existing={property} />
       <AttractionManager propertyId={property.id} attractions={property.attractions} lang={lang} />
       <PaymentSettingsForm lang={lang} propertyId={property.id} setting={property.paymentSetting} contact={property.contact} />
     </div>

@@ -23,6 +23,7 @@ export default function PaymentSettingsForm({
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [qrUploading, setQrUploading] = useState(false);
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
   const s = setting;
@@ -55,10 +56,15 @@ export default function PaymentSettingsForm({
         },
       }),
     });
+    const data = await res.json().catch(() => ({}));
     setSaving(false);
     if (res.ok) {
       setSaved(true);
+      setError(null);
       router.refresh();
+    } else {
+      setSaved(false);
+      setError(data.error === "UNAUTHORIZED" ? L("Sesi tamat. Sila log masuk semula.", "Session expired.") : L("Simpan gagal. Sila cuba lagi.", "Save failed. Please try again."));
     }
   }
 
@@ -139,7 +145,8 @@ export default function PaymentSettingsForm({
         </div>
       </div>
 
-      {saved && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{L("Tetapan disimpan.", "Settings saved.")}</p>}
+      {saved && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{L("Tetapan pembayaran berjaya dikemas kini.", "Payment settings updated successfully.")}</p>}
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={saving} className="btn-primary">{saving ? "..." : L("Simpan Perubahan", "Save Changes")}</button>
     </form>
   );

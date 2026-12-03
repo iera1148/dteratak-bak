@@ -2,6 +2,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getLang } from "@/lib/api";
 import ProfileSettings from "@/components/ProfileSettings";
 import BusinessProfileForm from "@/components/BusinessProfileForm";
+import DangerZone from "@/components/DangerZone";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,8 @@ export default async function OwnerSettingsPage() {
         <h3 className="mb-3 text-lg font-bold text-[#123D32]">{lang === "en" ? "Account" : "Akaun"}</h3>
         <ProfileSettings lang={lang} user={{ fullName: user.fullName, email: user.email, phone: user.phone, preferredLanguage: user.preferredLanguage }} />
       </div>
+
+      <DangerZone lang={lang} role="OWNER" />
     </div>
   );
 }

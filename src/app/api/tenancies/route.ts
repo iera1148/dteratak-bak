@@ -48,8 +48,31 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === "END") {
-    await prisma.tenancy.update({ where: { id: tenancy.id }, data: { status: "ENDED", tenancyEnd: body.tenancyEnd ? new Date(String(body.tenancyEnd)) : new Date() } });
-    await prisma.property.update({ where: { id: tenancy.propertyId }, data: { status: "UNAVAILABLE" } });
+    const endDate = body.tenancyEnd ? new Date(String(body.tenancyEnd)) : new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.tenancy.update({
+        where: { id: tenancy.id },
+        data: { status: "ENDED", tenancyEnd: endDate },
+      });
+      await tx.property.update({ where: { id: tenancy.propertyId }, data: { status: "UNAVAILABLE" } });
+      // stop future charge generation is implicit (GENERATE_CHARGES only bills to current month);
+      // preserve outstanding balances and history as-is
+      await tx.auditLog.create({
+        data: { actorId: user.id, actionType: "TENANCY_ENDED", entityType: "tenancy", entityId: tenancy.id, metadata: JSON.stringify({ reason: body.reason || "", endDate: endDate.toISOString() }) },
+      });
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "REMOVE_ACCESS") {
+    // revoke dashboard access but preserve history: detach profile + end tenancy
+    await prisma.$transaction(async (tx) => {
+      await tx.tenancy.update({ where: { id: tenancy.id }, data: { status: "ENDED", profileId: null, tenancyEnd: body.tenancyEnd ? new Date(String(body.tenancyEnd)) : new Date() } });
+      await tx.session.deleteMany({ where: { profileId: tenancy.profileId || "" } });
+      await tx.auditLog.create({
+        data: { actorId: user.id, actionType: "TENANT_ACCESS_REMOVED", entityType: "tenancy", entityId: tenancy.id },
+      });
+    });
     return NextResponse.json({ ok: true });
   }
 

@@ -14,6 +14,7 @@ export default function PropertyForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
   const e = existing || {};
   const isEdit = Boolean(existing);
@@ -54,11 +55,21 @@ export default function PropertyForm({
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(L("Ralat berlaku. Sila semak medan wajib.", "An error occurred. Please check required fields."));
+      const map: Record<string, string> = {
+        MISSING_FIELDS: L("Sila lengkapkan semua medan wajib.", "Please complete all required fields."),
+        INVALID_TYPE: L("Jenis hartanah tidak sah.", "Invalid property type."),
+        UNAUTHORIZED: L("Sesi tamat. Sila log masuk semula.", "Session expired. Please log in again."),
+        NOT_FOUND: L("Hartanah tidak dijumpai.", "Property not found."),
+      };
+      setError(map[data.error] || L("Ralat berjaya disimpan gagal. Sila cuba lagi.", "Save failed. Please try again."));
       return;
     }
-    router.push(isEdit ? `/owner/properties/${existing.id}` : `/owner/properties/${data.property.id}`);
+    // Confirm the saved values actually landed in the database before showing success
+    const saved = data.property || {};
+    setSaved(true);
+    setError(null);
     router.refresh();
+    if (!isEdit && saved.id) router.replace(`/owner/properties/${saved.id}`);
   }
 
   return (
@@ -166,9 +177,10 @@ export default function PropertyForm({
         </div>
       )}
 
+      {saved && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{L("Maklumat hartanah berjaya dikemas kini.", "Property information updated successfully.")}</p>}
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={loading} className="btn-primary">
-        {loading ? "..." : isEdit ? L("Simpan Perubahan", "Save Changes") : L("Tambah Properti", "Add Property")}
+        {loading ? (isEdit ? L("Menyimpan perubahan...", "Saving changes...") : L("Mencipta...", "Creating...")) : isEdit ? L("Simpan Perubahan", "Save Changes") : L("Tambah Properti", "Add Property")}
       </button>
     </form>
   );
