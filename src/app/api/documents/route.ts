@@ -46,13 +46,17 @@ export async function PUT(req: NextRequest) {
     data: { status: "ARCHIVED" },
   });
 
+  const year = new Date().getFullYear();
+  const count = await prisma.tenancyAgreement.count();
   const agreement = await prisma.tenancyAgreement.create({
     data: {
+      agreementReference: `DTB-AGR-${year}-${String(count + 1).padStart(4, "0")}`,
       ownerId: user.id,
       tenantId: tenancy.id,
       propertyId: tenancy.propertyId,
       documentTitle: title,
       documentStoragePath: rel,
+      agreementStatus: "SIGNED_ACTIVE",
       startDate,
       endDate,
       status: "ACTIVE",

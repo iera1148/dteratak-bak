@@ -64,9 +64,22 @@ export async function saveFile(bucket: Bucket, filename: string, data: Buffer): 
   return `${BUCKETS[bucket]}/${rel}`;
 }
 
+// storagePath in the DB is "<bucketName>/<filename>"; Supabase download() expects the
+// path relative to the bucket. Strip the bucket prefix defensively so both the full
+// storagePath and the bare filename resolve correctly.
+function stripBucketPrefix(bucket: Bucket, rel: string): string {
+  const bucketName = BUCKETS[bucket];
+  const normalized = rel.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (normalized.startsWith(`${bucketName}/`)) {
+    return normalized.slice(bucketName.length + 1);
+  }
+  return normalized;
+}
+
 export async function readFile(bucket: Bucket, rel: string): Promise<Buffer | null> {
   if (IS_SUPABASE_STORAGE) {
-    const { data, error } = await sb().storage.from(BUCKETS[bucket]).download(rel);
+    const clean = stripBucketPrefix(bucket, rel);
+    const { data, error } = await sb().storage.from(BUCKETS[bucket]).download(clean);
     if (error || !data) return null;
     return Buffer.from(await data.arrayBuffer());
   }
@@ -82,7 +95,7 @@ export async function readFile(bucket: Bucket, rel: string): Promise<Buffer | nu
 
 export async function deleteFile(bucket: Bucket, rel: string): Promise<void> {
   if (IS_SUPABASE_STORAGE) {
-    await sb().storage.from(BUCKETS[bucket]).remove([rel]);
+    await sb().storage.from(BUCKETS[bucket]).remove([stripBucketPrefix(bucket, rel)]);
     return;
   }
   const full = path.join(STORAGE_ROOT, BUCKETS[bucket], rel);
@@ -95,9 +108,9 @@ export async function deleteFile(bucket: Bucket, rel: string): Promise<void> {
 }
 
 // Public URL for published homestay photos (Supabase public bucket). For local dev, falls back to the API route.
-export function publicFileUrl(rel: string): string | null {
+export function publicFileUrl(bucket: Bucket, rel: string): string | null {
   if (IS_SUPABASE_STORAGE) {
-    return `${SUPABASE_URL}/storage/v1/object/public/${rel}`;
+    return `${SUPABASE_URL}/storage/v1/object/public/${BUCKETS[bucket]}/${stripBucketPrefix(bucket, rel)}`;
   }
   return null;
 }

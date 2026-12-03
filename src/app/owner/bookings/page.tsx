@@ -4,6 +4,7 @@ import { getLang } from "@/lib/api";
 import { t, fmtDate, fmtMYR } from "@/lib/i18n";
 import StatusBadge from "@/components/StatusBadge";
 import BookingActions from "@/components/BookingActions";
+import CommunicationCentre from "@/components/CommunicationCentre";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function OwnerBookingsPage({ searchParams }: { searchParams
     include: {
       property: { select: { propertyName: true } },
       payments: { orderBy: { createdAt: "desc" } },
+      communications: { orderBy: { createdAt: "desc" }, take: 10 },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -56,6 +58,18 @@ export default async function OwnerBookingsPage({ searchParams }: { searchParams
                 </div>
               </div>
               <div className="mt-4 border-t border-gray-100 pt-4">
+                <CommunicationCentre
+                  bookingId={b.id}
+                  guestName={b.guestName}
+                  guestPhone={b.guestPhone}
+                  guestEmail={b.guestEmail}
+                  bookingStatus={b.bookingStatus}
+                  history={b.communications.map((c) => ({
+                    id: c.id, communicationType: c.communicationType, communicationChannel: c.communicationChannel,
+                    communicationStatus: c.communicationStatus, recipient: c.recipient, createdAt: c.createdAt.toISOString(),
+                  }))}
+                />
+                <div className="mt-4">
                 <BookingActions
                   lang={lang}
                   booking={{
@@ -74,6 +88,7 @@ export default async function OwnerBookingsPage({ searchParams }: { searchParams
                     })),
                   }}
                 />
+                </div>
               </div>
             </div>
           ))}

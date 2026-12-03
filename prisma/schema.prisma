@@ -229,17 +229,53 @@ model RentalPayment {
 
 model TenancyAgreement {
   id                  String   @id @default(cuid())
+  agreementReference  String   @unique
   ownerId             String
   tenantId            String
   tenancy             Tenancy  @relation(fields: [tenantId], references: [id])
   propertyId          String
   property            Property @relation(fields: [propertyId], references: [id])
-  documentTitle       String
-  documentStoragePath String
-  startDate           DateTime
+  templateId          String?
+  agreementLanguage   String   @default("bm")
+  agreementVersion    Int      @default(1)
+  agreementStatus     String   @default("DRAFT") // DRAFT GENERATED AWAITING_SIGNATURE SIGNED_ACTIVE EXPIRED TERMINATED ARCHIVED
+  landlordDetailsSnapshot String @default("{}")
+  tenantDetailsSnapshot   String @default("{}")
+  propertyDetailsSnapshot String @default("{}")
+  rentalTermsSnapshot     String @default("{}")
+  agreementContent        String @default("[]") // JSON clauses
+  monthlyRent         Float?
+  securityDeposit     Float?
+  utilityDeposit      Float?
+  advanceRental       Float?
+  additionalCharges   Float?
+  tenancyStartDate    DateTime?
+  tenancyEndDate      DateTime?
+  // legacy upload fields
+  documentTitle       String   @default("")
+  documentStoragePath String?
+  generatedPdfPath    String?
+  signedDocumentPath  String?
+  startDate           DateTime?
   endDate             DateTime?
-  status              String   @default("ACTIVE") // ACTIVE ARCHIVED
+  publishedAt         DateTime?
+  acknowledgedAt      DateTime?
+  status              String   @default("ACTIVE") // legacy ACTIVE ARCHIVED
   createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  versions AgreementVersion[]
+}
+
+model AgreementVersion {
+  id                       String   @id @default(cuid())
+  agreementId              String
+  agreement                TenancyAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  versionNumber            Int
+  agreementContentSnapshot String
+  documentStoragePath      String?
+  createdBy                String
+  createdAt                DateTime @default(now())
 }
 
 model MaintenanceReport {
@@ -325,6 +361,7 @@ model HomestayBooking {
   cancellationRequest BookingCancellationRequest?
   refunds      BookingRefund[]
   notifications Notification[]
+  communications BookingCommunication[]
 }
 
 model HomestayPayment {
@@ -355,6 +392,8 @@ model OwnerPaymentSetting {
   accountHolderName      String?
   bankAccountNumber      String?
   duitnowQrStoragePath   String?
+  qrEnabled              Boolean  @default(true)
+  bankTransferEnabled    Boolean  @default(true)
   acceptedPaymentMethods String   @default("DUITNOW,BANK_TRANSFER") // + CASH
   paymentDeadlineHours   Int      @default(24)
   reviewDeadlineHours    Int      @default(48)
@@ -453,4 +492,29 @@ model RateLimit {
 
   @@unique([key, windowEnd])
   @@index([key])
+}
+
+model BookingCommunication {
+  id                 String   @id @default(cuid())
+  bookingId          String
+  booking            HomestayBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  ownerId            String
+  communicationType  String
+  communicationChannel String // WHATSAPP EMAIL COPY
+  recipient          String
+  messageLanguage    String   @default("bm")
+  communicationStatus String  @default("PREPARED") // PREPARED WHATSAPP_OPENED EMAIL_DRAFT_OPENED SENT DELIVERED FAILED
+  createdAt          DateTime @default(now())
+}
+
+model AgreementTemplate {
+  id              String   @id @default(cuid())
+  ownerId         String
+  templateName    String
+  language        String   @default("bm")
+  templateContent String // JSON: array of clauses {number,title,body,optional}
+  templateVersion Int      @default(1)
+  isDefault       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

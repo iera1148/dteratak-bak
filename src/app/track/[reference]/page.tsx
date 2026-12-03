@@ -9,6 +9,7 @@ import StatusBadge from "@/components/StatusBadge";
 import { notFound } from "next/navigation";
 import { MessageCircle, Phone, FileDown, CheckCircle2, Circle } from "lucide-react";
 import Link from "next/link";
+import CopyAccountButton from "@/components/CopyAccountButton";
 
 export const dynamic = "force-dynamic";
 
@@ -130,19 +131,32 @@ export default async function TrackDetailPage({
               <div className="card p-5">
                 <h3 className="font-bold text-[#123D32]">{t("payment_instructions", lang)}</h3>
                 <div className="mt-3 space-y-2 text-sm">
-                  {property.paymentSetting.duitnowQrStoragePath && (
+                  {property.paymentSetting.qrEnabled && property.paymentSetting.duitnowQrStoragePath && (
                     <div>
                       <p className="mb-1 font-medium">{t("duitnow_qr", lang)}</p>
-                      <img src={`/api/files/duitnow-qr?path=${encodeURIComponent(property.paymentSetting.duitnowQrStoragePath)}&bt=${token}`} alt="DuitNow QR" className="h-40 rounded-lg border" />
+                      <img src={`/api/files/duitnow-qr?path=${encodeURIComponent(property.paymentSetting.duitnowQrStoragePath)}&bt=${token}`} alt="DuitNow QR" className="h-44 w-44 rounded-lg border" />
+                      <p className="mt-1 text-xs text-gray-500">
+                        {L("Jumlah tepat untuk dimasukkan: ", "Exact amount to enter: ")}<b>{fmtMYR(balance)}</b>
+                        {" · "}{L("Rujukan: ", "Reference: ")}{booking.bookingReference}
+                      </p>
+                      <a href={`/api/files/duitnow-qr?path=${encodeURIComponent(property.paymentSetting.duitnowQrStoragePath)}&bt=${token}`} download={`duitnow-qr-${booking.bookingReference}.png`} className="btn-outline mt-2 !py-1.5 text-xs">
+                        {L("Muat Turun QR", "Download QR")}
+                      </a>
+                      <p className="mt-1 text-xs text-gray-400">
+                        {L("Imbas QR menggunakan aplikasi perbankan anda. Untuk QR statik, masukkan jumlah bayaran secara manual.", "Scan the QR with your banking app. For static QRs, enter the payment amount manually.")}
+                      </p>
                     </div>
                   )}
-                  {property.paymentSetting.bankName && (
+                  {property.paymentSetting.bankTransferEnabled && property.paymentSetting.bankName && (
                     <div className="rounded-lg bg-gray-50 p-3">
                       <p><b>{t("bank_name", lang)}:</b> {property.paymentSetting.bankName}</p>
                       <p><b>{t("account_holder", lang)}:</b> {property.paymentSetting.accountHolderName}</p>
-                      <p><b>{t("account_number", lang)}:</b> <span className="font-mono">{property.paymentSetting.bankAccountNumber}</span></p>
+                      <p>
+                        <b>{t("account_number", lang)}:</b> <span className="font-mono">{property.paymentSetting.bankAccountNumber}</span>
+                        <CopyAccountButton account={property.paymentSetting.bankAccountNumber || ""} lang={lang} />
+                      </p>
                       <p><b>{t("amount_payable", lang)}:</b> {fmtMYR(balance)}</p>
-                      <p><b>{L("Rujukan", "Reference")}:</b> {booking.bookingReference}</p>
+                      <p><b>{L("Rujukan", "Reference")}:</b> {booking.bookingReference} <CopyAccountButton account={booking.bookingReference} lang={lang} label={L("Salin", "Copy")} /></p>
                     </div>
                   )}
                   {property.paymentSetting.paymentInstructions && (

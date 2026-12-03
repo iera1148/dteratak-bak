@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
     created.push(rel);
   }
 
+  await prisma.property.update({ where: { id: propertyId }, data: { updatedAt: new Date() } });
+
   const existingCount = property.images.length;
   const existingHasCover = property.images.some((i) => i.isCover);
   let order = existingCount;

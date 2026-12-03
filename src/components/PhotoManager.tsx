@@ -18,7 +18,7 @@ export default function PhotoManager({
   const [error, setError] = useState<string | null>(null);
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
 
-  const url = (p: string) => `/api/files/property-images?path=${encodeURIComponent(p)}`;
+  const url = (p: string) => `/api/files/property-images?path=${encodeURIComponent(p)}&v=${Date.now()}`;
 
   async function upload() {
     if (files.length === 0) return;

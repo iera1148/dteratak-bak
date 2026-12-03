@@ -39,6 +39,8 @@ export async function POST(req: NextRequest) {
         accountHolderName: p.accountHolderName ?? null,
         bankAccountNumber: p.bankAccountNumber ?? null,
         acceptedPaymentMethods: p.acceptedPaymentMethods ?? "DUITNOW,BANK_TRANSFER",
+        qrEnabled: p.qrEnabled ?? true,
+        bankTransferEnabled: p.bankTransferEnabled ?? true,
         paymentDeadlineHours: Number(p.paymentDeadlineHours) || 24,
         reviewDeadlineHours: Number(p.reviewDeadlineHours) || 48,
         balanceDueBeforeCheckin: Boolean(p.balanceDueBeforeCheckin),
