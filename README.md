@@ -2,13 +2,14 @@
 
 **Tempat Selesa, Urusan Lebih Mudah.**
 
-A Malaysian accommodation platform combining **short-term homestay reservations** and **long-term residential rental management** into one application — built for the ILMUCODE University Hackathon.
+A Malaysian accommodation platform combining **short-term homestay reservations** and **long-term residential rental management** into one application  built for the ILMUCODE University Hackathon.
 
 ![Logo](public/logo-horizontal.png)
 
 ---
 
 ## Features
+
 
 ### Public website (no account required)
 - Homepage with hero, search, featured homestays, Why Choose Us, Services, About/Vision/Mission
