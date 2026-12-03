@@ -12,6 +12,7 @@ const buckets: Array<[string, boolean]> = [
   ["maintenance", false],
   ["expenses", false],
   ["duitnow-qr", false],
+  ["business-profile", true], // public profile photo for the Contact Us page
 ];
 
 async function main() {

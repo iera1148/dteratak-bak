@@ -2,64 +2,48 @@ import type { Lang } from "./i18n";
 
 export type Clause = { number: string; title: string; body: string; optional?: boolean };
 
+/**
+ * D'Teratak Bak – Standard Residential Tenancy Agreement.
+ * Adapted from the owner-provided Malaysian reference agreement
+ * ("PERJANJIAN PENYEWAAN RUMAH UNTUK KEDIAMAN"): same structure — parties,
+ * property schedule, rental schedule with deposits/initial payment, numbered
+ * conditions covering rent, utilities, house rules, damage responsibilities
+ * and the move-out process — reworded for grammar and clarity, with the
+ * reference document's personal data removed.
+ */
+export const TEMPLATE_NAME = { bm: "D'Teratak Bak – Perjanjian Penyewaan Kediaman Standard", en: "D'Teratak Bak – Standard Residential Tenancy Agreement" };
+export const TEMPLATE_VERSION = 2;
+
 export function defaultTemplate(lang: Lang): Clause[] {
   if (lang === "en") {
     return [
-      { number: "1", title: "Agreement Date", body: "This Tenancy Agreement is made on the date of the last signature below." },
-      { number: "2", title: "Landlord", body: "The Landlord is the registered owner of the Property stated below and shall be entitled to receive the Monthly Rental." },
-      { number: "3", title: "Tenant", body: "The Tenant shall take the Property on the terms set out in this Agreement and shall pay the rental on time." },
-      { number: "4", title: "Property", body: "The Property let under this Agreement is described in the schedule below, including its fixtures and furnishings as listed." },
-      { number: "5", title: "Tenancy Duration", body: "The tenancy shall commence on the Start Date and, unless terminated earlier in accordance with this Agreement, shall end on the End Date." },
-      { number: "6", title: "Monthly Rental", body: "The Tenant shall pay the Monthly Rental in advance on or before the Due Day of each calendar month." },
-      { number: "7", title: "Rental Payment Due Date", body: "Payment shall be made by the payment method agreed between the parties on or before the Due Day stated in the schedule." },
-      { number: "8", title: "Security Deposit", body: "The Tenant shall pay a Security Deposit as stated in the schedule, to be held against breach of this Agreement or damage to the Property." },
-      { number: "9", title: "Utility Deposit", body: "The Tenant shall pay a Utility Deposit as stated in the schedule, to be held against unpaid utility bills." },
-      { number: "10", title: "Other Deposits and Advance Rental", body: "Any advance rental or other agreed deposits shall be as stated in the schedule.", optional: true },
-      { number: "11", title: "Payment Methods", body: "Payments may be made via DuitNow QR, bank transfer or cash where agreed. Proof of payment shall be provided by the Tenant." },
-      { number: "12", title: "Landlord Responsibilities", body: "The Landlord shall pay the quit rent and assessment, keep the structure of the Property insured where required, and carry out structural repairs not caused by the Tenant's negligence." },
-      { number: "13", title: "Tenant Responsibilities", body: "The Tenant shall keep the Property clean, use it in a tenant-like manner, and promptly report any damage or disrepair." },
-      { number: "14", title: "Utility Payments", body: "The Tenant shall pay for water, electricity, internet and other utilities consumed during the tenancy." },
-      { number: "15", title: "Maintenance and Repairs", body: "Minor maintenance and repairs arising from the Tenant's use shall be borne by the Tenant. Structural or major repairs shall be borne by the Landlord." },
-      { number: "16", title: "Property Usage Restrictions", body: "The Property shall be used for residential purposes only and shall not be used for any illegal or nuisance activity." },
-      { number: "17", title: "Subletting", body: "The Tenant shall not sublet or assign the Property, in whole or in part, without the prior written consent of the Landlord.", optional: true },
-      { number: "18", title: "House Rules", body: "The Tenant shall observe the house rules stated in the schedule, if any." },
-      { number: "19", title: "Inspection", body: "The Landlord may inspect the Property upon reasonable prior notice to the Tenant and at a mutually agreed time." },
-      { number: "20", title: "Late Payment", body: "If the Tenant fails to pay the rental within the agreed grace period, the Landlord may take actions as agreed between the parties, subject to applicable law.", optional: true },
-      { number: "21", title: "Renewal", body: "Renewal of the tenancy shall be agreed in writing by both parties before the expiry of the tenancy.", optional: true },
-      { number: "22", title: "Termination Notice", body: "Either party may terminate this Agreement after the minimum term by giving the Notice Period stated in the schedule in writing." },
-      { number: "23", title: "Early Termination", body: "Early termination by the Tenant without cause may result in forfeiture of part or all of the Security Deposit as agreed between the parties." },
-      { number: "24", title: "Deposit Refund", body: "The deposits shall be refunded within a reasonable time after the end of the tenancy, less any lawful deductions for unpaid rental, utility arrears or damage beyond fair wear and tear." },
-      { number: "25", title: "Handover", body: "At the end of the tenancy, the Tenant shall vacate and hand over the Property in its original condition, fair wear and tear excepted." },
-      { number: "26", title: "Additional Terms", body: "Any additional agreed terms are stated in the schedule.", optional: true },
+      { number: "1", title: "Rental Payment", body: "The Tenant shall pay the Monthly Rental on the Due Day stated in the Second Schedule, and in any event no later than seven (7) days thereafter." },
+      { number: "2", title: "Initial Payment", body: "Upon execution of this Agreement, the Tenant shall pay: (a) the first month's rental; (b) the rental deposit stated in the Second Schedule; and (c) the utility deposit stated in the Second Schedule." },
+      { number: "3", title: "Tenancy Period", body: "The tenancy is granted for the period stated in the Second Schedule. If the Tenant breaches this Agreement, the deposit shall be forfeited. The Landlord shall have the right not to renew the tenancy upon its expiry." },
+      { number: "4", title: "Utilities", body: "The Tenant shall be responsible for all utility bills (electricity, water, internet and others) throughout the tenancy period." },
+      { number: "5", title: "Subletting", body: "The Tenant shall not sublet the Property to any third party without the prior written consent of the Landlord." },
+      { number: "6", title: "Pets", body: "The Tenant shall not keep any pets in the Property without the prior written consent of the Landlord.", optional: true },
+      { number: "7", title: "Cleanliness and Waste", body: "The Tenant shall dispose of rubbish and food waste outside the premises. The Tenant shall not accumulate or burn rubbish within the vicinity of the Property." },
+      { number: "8", title: "Alterations", body: "The Tenant shall not drill, nail or make any alterations to the walls or structure of the Property without the prior written consent of the Landlord." },
+      { number: "9", title: "Damage and Repairs", body: "The Tenant shall be responsible for the cost of repairing any damage caused by the Tenant. Before carrying out repairs for damage not caused by the Tenant, the Tenant shall first notify and discuss with the Landlord. The Landlord shall not be responsible for repair costs incurred without prior notice or discussion. Minor damage — such as blocked pipes or sinks, light bulbs and door locks — shall be borne by the Tenant." },
+      { number: "10", title: "Termination for Cause", body: "This Agreement shall terminate and the Tenant shall vacate the Property if: (a) the Property is used for any illegal or unlawful activity; or (b) the Tenant engages in any act that disturbs the peace and comfort of the local residents." },
+      { number: "11", title: "Move-Out Process", body: "Upon expiry or termination: (a) the Tenant shall give at least one (1) month's written notice; (b) the Tenant shall return the Property in its original condition, fair wear and tear excepted; and (c) the rental deposit shall be refunded after the cost of repairs and cleaning, if any, has been carried out. If the cost of damage exceeds the deposit, the Tenant shall pay the additional repair cost to the Landlord." },
+      { number: "12", title: "Renewal", body: "Renewal of the tenancy shall be discussed and agreed in writing by both parties before the expiry of the tenancy." },
     ];
   }
   return [
-    { number: "1", title: "Tarikh Perjanjian", body: "Surat Perjanjian Penyewaan Rumah ini dibuat pada tarikh tandatangan terakhir di bawah." },
-    { number: "2", title: "Pemilik (Tuah)", body: "Pemilik ialah pemilik berdaftar Hartanah yang dinyatakan di bawah dan berhak menerima Sewa Bulanan." },
-    { number: "3", title: "Penyewa", body: "Penyewa akan menyewa Hartanah mengikut terma dalam Perjanjian ini dan membayar sewa dalam tempoh yang ditetapkan." },
-    { number: "4", title: "Hartanah", body: "Hartanah yang disewa adalah seperti dinyatakan dalam jadual di bawah, termasuk kelengkapan dan perabot yang tersenarai." },
-    { number: "5", title: "Tempoh Sewaan", body: "Sewaan bermula pada Tarikh Mula dan, melainkan ditamatkan lebih awal mengikut Perjanjian ini, akan berakhir pada Tarikh Tamat." },
-    { number: "6", title: "Sewa Bulanan", body: "Penyewa hendaklah membayar Sewa Bulanan secara awal pada atau sebelum Hari Akhir Bayaran setiap bulan." },
-    { number: "7", title: "Tarikh Akhir Bayaran Sewa", body: "Bayaran hendaklah dibuat melalui kaedah pembayaran yang dipersetujui pada atau sebelum Hari Akhir Bayaran seperti dalam jadual." },
-    { number: "8", title: "Deposit Sekuriti", body: "Penyewa hendaklah membayar Deposit Sekuriti seperti dalam jadual, untuk menjamin kepatuhan terma dan kerosakan Hartanah." },
-    { number: "9", title: "Deposit Utiliti", body: "Penyewa hendaklah membayar Deposit Utiliti seperti dalam jadual, untuk menjamin bil utiliti yang belum dibayar." },
-    { number: "10", title: "Deposit Lain dan Sewa Pendahuluan", body: "Sewa pendahuluan atau deposit lain yang dipersetujui adalah seperti dalam jadual.", optional: true },
-    { number: "11", title: "Kaedah Pembayaran", body: "Bayaran boleh dibuat melalui DuitNow QR, pindahan bank atau tunai jika dipersetujui. Penyewa hendaklah menyediakan bukti pembayaran." },
-    { number: "12", title: "Tanggungjawab Pemilik", body: "Pemilik hendaklah membayar cukai pintu dan taksiran, mengekalkan insurans struktur Hartanah di mana diperlukan, dan menjalankan pembaikan struktur yang bukan disebabkan kelalaian Penyewa." },
-    { number: "13", title: "Tanggungjawab Penyewa", body: "Penyewa hendaklah menjaga kebersihan Hartanah, menggunakannya dengan baik dan segera melaporkan sebarang kerosakan." },
-    { number: "14", title: "Bayaran Utiliti", body: "Penyewa hendaklah membayar air, elektrik, internet dan utiliti lain yang digunakan semasa sewaan." },
-    { number: "15", title: "Penyelenggaraan dan Pembaikan", body: "Penyelenggaraan kecil akibat penggunaan Penyewa ditanggung oleh Penyewa. Pembaikan struktur atau utama ditanggung oleh Pemilik." },
-    { number: "16", title: "Sekatan Penggunaan", body: "Hartanah hendaklah digunakan untuk kediaman sahaja dan bukan untuk sebarang aktiviti haram atau gangguan." },
-    { number: "17", title: "Subsewaan", body: "Penyewa tidak boleh menyewakan semula atau memindahkan Hartanah tanpa kebenaran bertulis Pemilik.", optional: true },
-    { number: "18", title: "Peraturan Rumah", body: "Penyewa hendaklah mematuhi peraturan rumah yang dinyatakan dalam jadual, jika ada." },
-    { number: "19", title: "Pemeriksaan", body: "Pemilik boleh memeriksa Hartanah dengan pemberitahuan awal yang munasabah dan pada masa yang dipersetujui." },
-    { number: "20", title: "Bayaran Lewat", body: "Jika Penyewa gagal membayar sewa dalam tempoh tangguh yang dipersetujui, Pemilik boleh mengambil tindakan seperti dipersetujui, tertakluk kepada undang-undang yang berkuat kuasa.", optional: true },
-    { number: "21", title: "Pembaharuan", body: "Pembaharuan sewaan hendaklah dipersetujui secara bertulis oleh kedua-dua pihak sebelum tamat tempoh sewaan.", optional: true },
-    { number: "22", title: "Notis Penamatan", body: "Mana-mana pihak boleh menamatkan Perjanjian ini selepas tempoh minimum dengan memberikan Notis seperti dalam jadual secara bertulis." },
-    { number: "23", title: "Penamatan Awal", body: "Penamatan awal oleh Penyewa tanpa sebab boleh mengakibatkan pelupusan sebahagian atau semua Deposit Sekuriti seperti dipersetujui." },
-    { number: "24", title: "Bayaran Balik Deposit", body: "Deposit hendaklah dipulangkan dalam tempoh yang munasabah selepas tamat sewaan, ditolak sebarang potongan sah untuk sewa tertunggak, bil utiliti atau kerosakan melebihi haus dan lusuh biasa." },
-    { number: "25", title: "Penyerahan Hartanah", body: "Pada tamat sewaan, Penyewa hendaklah menyerahkan Hartanah dalam keadaan asal, haus dan lusuh biasa dikecualikan." },
-    { number: "26", title: "Terma Tambahan", body: "Sebarang terma tambahan yang dipersetujui adalah seperti dalam jadual.", optional: true },
+    { number: "1", title: "Bayaran Sewa", body: "Penyewa hendaklah membayar Sewa Bulanan pada Hari Akhir Bayaran seperti dalam Jadual Kedua, dan tidak lewat daripada tujuh (7) hari selepas tarikh tersebut." },
+    { number: "2", title: "Bayaran Masuk", body: "Semasa perjanjian ini dimeterai, Penyewa hendaklah membayar: (a) sewa bulan pertama; (b) deposit sewa seperti dalam Jadual Kedua; dan (c) deposit utiliti seperti dalam Jadual Kedua." },
+    { number: "3", title: "Tempoh Sewaan", body: "Sewaan diberikan untuk tempoh seperti dalam Jadual Kedua. Jika Perjanjian ini dilanggar, deposit tidak akan dikembalikan. Pemilik berhak untuk tidak memperbaharui tempoh sewaan selepas tamat." },
+    { number: "4", title: "Utiliti", body: "Penyewa bertanggungjawab ke atas semua bil utiliti (elektrik, air, internet dan lain-lain) sepanjang tempoh sewaan." },
+    { number: "5", title: "Subsewaan", body: "Penyewa tidak dibenarkan menyewakan semula Hartanah kepada pihak ketiga tanpa kebenaran bertulis Pemilik." },
+    { number: "6", title: "Haiwan Peliharaan", body: "Penyewa tidak dibenarkan memelihara haiwan peliharaan di dalam Hartanah tanpa kebenaran bertulis Pemilik.", optional: true },
+    { number: "7", title: "Kebersihan dan Sisa", body: "Penyewa hendaklah membuang sampah dan sisa makanan di luar premis. Penyewa tidak dibenarkan mengumpul atau membakar sampah di kawasan sekitar Hartanah." },
+    { number: "8", title: "Ubahsuaian", body: "Penyewa tidak dibenarkan menebuk atau mengubah dinding dan struktur Hartanah tanpa kebenaran bertulis Pemilik." },
+    { number: "9", title: "Kerosakan dan Pembaikan", body: "Penyewa bertanggungjawab membaiki kerosakan yang disebabkan oleh Penyewa. Sebelum pembaikan kerosakan yang bukan disebabkan oleh Penyewa dijalankan, Penyewa hendaklah terlebih dahulu memaklumkan dan berbincang dengan Pemilik. Pemilik tidak bertanggungjawab ke atas kos pembaikan yang dibuat tanpa notis atau perbincangan terlebih dahulu. Kerosakan kecil — seperti paip atau singki tersumbat, mentol lampu dan kunci pintu — ditanggung oleh Penyewa." },
+    { number: "10", title: "Penamatan Atas Sebab", body: "Perjanjian ini akan terbatal dan Penyewa diarahkan mengosongkan Hartanah sekiranya: (a) Hartanah digunakan untuk kegiatan haram atau menyalahi undang-undang; atau (b) Penyewa melakukan perbuatan yang mengganggu ketenteraman penduduk setempat." },
+    { number: "11", title: "Proses Keluar Rumah (Tamat Sewaan)", body: "Apabila tamat atau ditamatkan: (a) Penyewa hendaklah memberi notis bertulis sekurang-kurangnya satu (1) bulan awal; (b) Penyewa hendaklah memulangkan Hartanah dalam keadaan asal, haus dan lusuh biasa dikecualikan; dan (c) deposit sewa akan dikembalikan selepas kos pembaikan dan pembersihan, jika ada, dijalankan. Sekiranya nilai kerosakan melebihi jumlah deposit, Penyewa hendaklah membayar tambahan kos pembaikan tersebut kepada Pemilik." },
+    { number: "12", title: "Pembaharuan", body: "Pembaharuan sewaan hendaklah dibincangkan dan dipersetujui secara bertulis oleh kedua-dua pihak sebelum tarikh tamat sewaan." },
   ];
 }
 

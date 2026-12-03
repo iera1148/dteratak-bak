@@ -18,6 +18,7 @@ export const BUCKETS = {
   maintenance: "maintenance",
   expenses: "expenses",
   duitnowQr: "duitnow-qr",
+  businessProfile: "business-profile",
 } as const;
 
 export type Bucket = keyof typeof BUCKETS;

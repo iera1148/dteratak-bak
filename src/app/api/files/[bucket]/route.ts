@@ -127,6 +127,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ buck
       return serve(path, "maintenance");
     }
 
+    case "business-profile": {
+      // public profile photo of the designated business contact
+      const profile = await prisma.businessProfile.findFirst({ where: { profilePhotoPath: path } });
+      if (profile) return serve(path, "businessProfile");
+      return jsonError("UNAUTHORIZED", 401);
+    }
+
     case "expenses": {
       if (!user || user.role !== "OWNER") return jsonError("UNAUTHORIZED", 401);
       const expense = await prisma.expense.findFirst({ where: { attachmentStoragePath: path, ownerId: user.id } });

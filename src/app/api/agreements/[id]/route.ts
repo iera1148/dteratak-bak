@@ -139,6 +139,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 // ---- PDF rendering ----
+// Clean, formal A4 layout modelled on a Malaysian residential tenancy agreement:
+// schedules as tables (like the reference document), numbered conditions,
+// generous spacing, page numbers. ~11pt body, black on white, subtle branding.
 async function renderAgreementPdf(agreement: any): Promise<Buffer> {
   const landlord = JSON.parse(agreement.landlordDetailsSnapshot || "{}");
   const tenant = JSON.parse(agreement.tenantDetailsSnapshot || "{}");
@@ -147,88 +150,158 @@ async function renderAgreementPdf(agreement: any): Promise<Buffer> {
   const clauses: { number: string; title: string; body: string }[] = JSON.parse(agreement.agreementContent || "[]");
   const lang = agreement.agreementLanguage === "en" ? "en" : "bm";
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
-  const fmt = (d?: string | Date | null) => (d ? new Date(d).toLocaleDateString(lang === "en" ? "en-MY" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur" }) : "—");
-  const rm = (v?: number | null) => (v !== undefined && v !== null ? `RM ${v.toFixed(2)}` : "—");
+  const fmt = (d?: string | Date | null) => (d ? new Date(d).toLocaleDateString(lang === "en" ? "en-MY" : "ms-MY", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }) : "________________");
+  const dash = (v?: string) => (v && v.trim() ? v : "________________");
+  const rm = (v?: number | null) => (v !== undefined && v !== null ? `RM ${v.toFixed(2)}` : "RM ________");
 
-  const doc = new PDFDocument({ margin: 54, size: "A4" });
+  const doc = new PDFDocument({ margin: 60, size: "A4", bufferPages: true });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
 
-  // header
-  doc.image("public/logo-horizontal.png", 54, 40, { height: 44 }).moveDown(1.2);
-  doc.font("Helvetica-Bold").fontSize(14).fillColor("#123D32").text(agreement.documentTitle || (lang === "en" ? "RESIDENTIAL TENANCY AGREEMENT" : "SURAT PERJANJIAN PENYEWAAN RUMAH"), { align: "center" });
+  const GREEN = "#145C43";
+  const BLACK = "#1a1a1a";
+  const GREY = "#555555";
+  const W = doc.page.width - 120; // usable width
+
+  // Header: small logo + reference (subtle branding, formal document)
+  try {
+    doc.image("public/logo-horizontal.png", 60, 50, { height: 36 });
+  } catch { /* logo optional */ }
+  doc.font("Helvetica").fontSize(8.5).fillColor(GREY)
+    .text(`${L("No. Rujukan", "Reference No.")}: ${agreement.agreementReference}    ${L("Versi", "Version")}: v${agreement.agreementVersion}`, 60, 54, { align: "right", width: W });
+
+  // continue content BELOW the logo block (logo bottom ≈ 50+36=86px)
+  doc.y = 110;
+  doc.font("Helvetica-Bold").fontSize(13).fillColor(BLACK)
+    .text(agreement.documentTitle || (lang === "en" ? "RESIDENTIAL TENANCY AGREEMENT" : "SURAT PERJANJIAN PENYEWAAN RUMAH"), 60, 118, { align: "center", width: W, characterSpacing: 0.5 });
+  doc.y = 140;
   doc.moveDown(0.3);
-  doc.font("Helvetica").fontSize(9).fillColor("#555").text(`${L("No. Rujukan", "Reference")}: ${agreement.agreementReference}   |   ${L("Tarikh", "Date")}: ${fmt(new Date())}   |   ${L("Versi", "Version")}: v${agreement.agreementVersion}`, { align: "center" });
-  doc.moveDown(1);
+  doc.font("Helvetica").fontSize(9).fillColor(GREY)
+    .text(L("D'Teratak Bak – Perjanjian Penyewaan Kediaman Standard", "D'Teratak Bak – Standard Residential Tenancy Agreement"), { align: "center" });
+  doc.moveDown(0.6);
+  doc.font("Helvetica").fontSize(10).fillColor(BLACK)
+    .text(L("Perjanjian Sewaan ini dibuat pada", "This Tenancy Agreement is made on the"), { continued: true })
+    .font("Helvetica-Bold").text(` ${fmt(new Date())} `, { continued: true })
+    .font("Helvetica")
+    .text(L("antara pihak-pihak berikut:", "between the following parties:"));
+  doc.moveDown(0.5);
 
-  const section = (title: string) => {
-    doc.moveDown(0.5);
-    doc.font("Helvetica-Bold").fontSize(10).fillColor("#145C43").text(title);
-    doc.moveDown(0.3);
-    doc.font("Helvetica").fontSize(10).fillColor("#26332D");
+  // ---- First Schedule table (parties + property) ----
+  const table = (
+    title: string,
+    rows: [string, string][],
+    col1Width = 190,
+  ) => {
+    // keep the whole table on one page
+    const estimated = rows.length * 26 + 50;
+    if (doc.y + estimated > doc.page.height - 90) doc.addPage();
+
+    doc.font("Helvetica-Bold").fontSize(10.5).fillColor(GREEN).text(title);
+    doc.moveDown(0.4);
+    const y0 = doc.y;
+    const rowH = 26;
+    const tableH = rows.length * rowH;
+    doc.rect(60, y0, W, tableH).lineWidth(0.8).strokeColor("#bbbbbb").stroke();
+    doc.moveTo(60 + col1Width, y0).lineTo(60 + col1Width, y0 + tableH).stroke();
+    rows.forEach((r, i) => {
+      const y = y0 + i * rowH;
+      if (i > 0) doc.moveTo(60, y).lineTo(60 + W, y).stroke();
+      doc.font("Helvetica-Bold").fontSize(9.5).fillColor(BLACK).text(r[0], 68, y + 8, { width: col1Width - 16, lineBreak: false });
+      doc.font("Helvetica").fontSize(9.5).fillColor(BLACK).text(r[1], 60 + col1Width + 8, y + 8, { width: W - col1Width - 16 });
+    });
+    doc.y = y0 + tableH + 8;
   };
-  const kv = (label: string, value: string) => {
-    doc.font("Helvetica-Bold").fontSize(10).text(`${label}: `, { continued: true });
-    doc.font("Helvetica").fontSize(10).text(value || "—");
-  };
 
-  section(L("MAKLUMAT PEMILIK / LANDLORD", "LANDLORD INFORMATION"));
-  kv(L("Nama", "Name"), landlord.fullName);
-  kv(L("Telefon", "Phone"), landlord.phone);
-  kv(L("Emel", "Email"), landlord.email);
-  if (landlord.address) kv(L("Alamat", "Address"), landlord.address);
+  table(L("JADUAL PERTAMA — MAKLUMAT ASAS", "FIRST SCHEDULE — BASIC INFORMATION"), [
+    [L("Nama Pemilik", "Landlord Name"), dash(landlord.fullName)],
+    [L("No. Telefon Pemilik", "Landlord Phone"), dash(landlord.phone)],
+    [L("Nama Penyewa", "Tenant Name"), dash(tenant.fullName)],
+    [L("No. Telefon Penyewa", "Tenant Phone"), dash(tenant.phone)],
+    [L("Alamat Hartanah", "Property Address"), dash(property.address)],
+    [L("Bilik / Unit", "Room / Unit"), dash(property.roomOrUnit || "")],
+  ], 175);
 
-  section(L("MAKLUMAT PENYEWA / TENANT", "TENANT INFORMATION"));
-  kv(L("Nama", "Name"), tenant.fullName);
-  kv(L("Telefon", "Phone"), tenant.phone);
-  kv(L("Emel", "Email"), tenant.email);
+  // ---- Second Schedule table (rental terms) ----
+  table(L("JADUAL KEDUA — TERMA SEWAAN", "SECOND SCHEDULE — RENTAL TERMS"), [
+    [L("Tempoh Sewaan", "Tenancy Period"), `${fmt(terms.tenancyStartDate || agreement.tenancyStartDate)}  ${L("hingga", "to")}  ${fmt(terms.tenancyEndDate || agreement.tenancyEndDate)}`],
+    [L("Sewa Bulanan", "Monthly Rental"), rm(agreement.monthlyRent)],
+    [L("Hari & Kaedah Bayaran", "Payment Due & Method"), `${L("Hari", "Day")}: ${dash(String(terms.dueDay || ""))}  ·  ${L("Kaedah", "Method")}: ${dash(terms.paymentMethod === "BANK_TRANSFER" ? L("Pindahan bank", "Bank transfer") : terms.paymentMethod === "DUITNOW" ? "DuitNow QR" : terms.paymentMethod === "CASH" ? L("Tunai", "Cash") : dash(terms.paymentMethod || ""))}`],
+    [L("Deposit Sewa", "Rental Deposit"), rm(agreement.securityDeposit)],
+    [L("Deposit Utiliti", "Utility Deposit"), rm(agreement.utilityDeposit)],
+    [L("Sewa Pendahuluan", "Advance Rental"), rm(agreement.advanceRental)],
+    [L("Jumlah Bayaran Awal", "Total Initial Payment"), rm(terms.totalInitialPayment)],
+    [L("Tempoh Notis", "Notice Period"), terms.noticePeriodDays ? `${terms.noticePeriodDays} ${L("hari", "days")}` : "________________"],
+  ], 175);
 
-  section(L("MAKLUMAT HARTANAH / PROPERTY", "PROPERTY DETAILS"));
-  kv(L("Nama Hartanah", "Property"), property.name);
-  kv(L("Alamat", "Address"), property.address);
-  if (property.roomOrUnit) kv(L("Bilik/Unit", "Room/Unit"), property.roomOrUnit);
+  // ---- Conditions ----
+  if (doc.y > doc.page.height - 140) doc.addPage();
+  doc.moveDown(0.8);
+  doc.font("Helvetica-Bold").fontSize(10.5).fillColor(GREEN).text(L("TERMA-TERMA PERJANJIAN SEWA RUMAH", "TERMS AND CONDITIONS OF TENANCY"));
+  doc.moveDown(0.5);
+  doc.font("Helvetica").fontSize(10.5).fillColor(BLACK);
 
-  section(L("TERMA SEWAAN / RENTAL TERMS", "RENTAL TERMS"));
-  kv(L("Sewa Bulanan", "Monthly Rental"), rm(agreement.monthlyRent));
-  kv(L("Hari Akhir Bayaran", "Due Day"), terms.dueDay ? String(terms.dueDay) : "—");
-  kv(L("Tarikh Mula", "Start Date"), fmt(terms.tenancyStartDate || agreement.tenancyStartDate));
-  kv(L("Tarikh Tamat", "End Date"), fmt(terms.tenancyEndDate || agreement.tenancyEndDate));
-  kv(L("Deposit Sekuriti", "Security Deposit"), rm(agreement.securityDeposit));
-  kv(L("Deposit Utiliti", "Utility Deposit"), rm(agreement.utilityDeposit));
-  kv(L("Sewa Pendahuluan", "Advance Rental"), rm(agreement.advanceRental));
-  kv(L("Jumlah Bayaran Awal", "Total Initial Payment"), rm(terms.totalInitialPayment));
-  kv(L("Tempoh Notis", "Notice Period"), terms.noticePeriodDays ? `${terms.noticePeriodDays} ${L("hari", "days")}` : "—");
-  if (terms.houseRules) kv(L("Peraturan Rumah", "House Rules"), terms.houseRules);
-  if (terms.additionalTerms) kv(L("Terma Tambahan", "Additional Terms"), terms.additionalTerms);
-
-  section(L("TERMA DAN SYARAT", "TERMS AND CONDITIONS"));
   for (const c of clauses) {
-    doc.font("Helvetica-Bold").fontSize(10).text(`${c.number}. ${c.title}`);
-    doc.font("Helvetica").fontSize(10).text(c.body, { indent: 14 });
-    doc.moveDown(0.2);
-    if (doc.y > 700) doc.addPage();
+    const header = `${c.number}.  ${c.title}`;
+    // avoid orphan headings: keep heading with at least ~70pt of body
+    if (doc.y > doc.page.height - 120) doc.addPage();
+    doc.font("Helvetica-Bold").fontSize(10.5).fillColor(BLACK).text(header, 60, doc.y, { width: W, lineGap: 3 });
+    doc.font("Helvetica").fontSize(10.5).fillColor(BLACK).text(c.body, 60, doc.y, { width: W, lineGap: 4 });
+    doc.moveDown(0.55);
   }
 
-  // signatures
-  if (doc.y > 620) doc.addPage();
+  if (terms.houseRules) {
+    if (doc.y > doc.page.height - 120) doc.addPage();
+    doc.font("Helvetica-Bold").fontSize(10.5).fillColor(BLACK).text(L("PERATURAN RUMAH TAMBAHAN", "ADDITIONAL HOUSE RULES"), 60, doc.y, { width: W });
+    doc.font("Helvetica").fontSize(10.5).fillColor(BLACK).text(terms.houseRules, 60, doc.y, { width: W, lineGap: 4 });
+    doc.moveDown(0.55);
+  }
+  if (terms.additionalTerms) {
+    if (doc.y > doc.page.height - 120) doc.addPage();
+    doc.font("Helvetica-Bold").fontSize(10.5).fillColor(BLACK).text(L("TERMA TAMBAHAN YANG DIPERSETUJUI", "ADDITIONAL AGREED TERMS"), 60, doc.y, { width: W });
+    doc.font("Helvetica").fontSize(10.5).fillColor(BLACK).text(terms.additionalTerms, 60, doc.y, { width: W, lineGap: 4 });
+    doc.moveDown(0.55);
+  }
+
+  // ---- signatures: keep the whole block together ----
+  if (doc.y > doc.page.height - 210) doc.addPage();
   doc.moveDown(1);
-  section(L("TANDATANGAN / SIGNATURES", "SIGNATURES"));
-  const sigY = doc.y + 30;
-  const col = (x: number, role: string, name: string) => {
-    doc.font("Helvetica-Bold").fontSize(9).text(role, x, sigY - 40);
-    doc.moveTo(x, sigY + 24).lineTo(x + 210, sigY + 24).strokeColor("#999").stroke();
-    doc.font("Helvetica").fontSize(9).fillColor("#26332D").text(name, x, sigY + 28);
-    doc.fontSize(9).fillColor("#777").text(L("Tarikh: ________", "Date: ________"), x, sigY + 44);
-  };
-  col(54, L("Pemilik / Landlord", "Landlord"), landlord.fullName || "____________");
-  col(310, L("Penyewa / Tenant", "Tenant"), tenant.fullName || "____________");
-  col(54, L("Saksi / Witness", "Witness"), "____________");
-  doc.fontSize(8).fillColor("#888").text(
-    L("Template ini adalah sampel dan bukan dokumen bermatlamat undang-undang. Sila semak dengan keperluan undang-undang dan setem Malaysia yang berkenaan.",
-      "This template is a sample and not intended as legal advice. Review against applicable Malaysian legal and stamping requirements."),
-    54, doc.page.height - 70, { width: doc.page.width - 108 }
-  );
+  doc.font("Helvetica").fontSize(10).fillColor(BLACK)
+    .text(L("PADA MASA MENYAKSIKAN HAL-HAL DI ATAS, pihak-pihak yang tersebut dalam perjanjian ini telah menandatangani di sini pada hari, bulan dan tahun tersebut di atas.", "IN WITNESS WHEREOF, the parties above have hereunto set their signatures on the day, month and year stated above."));
+  doc.moveDown(1.2);
+
+  const sigTop = doc.y;
+  const colX = [60, 340];
+  const colW = 230;
+  const heads = [L("Pemilik / Tuau Rumah", "Landlord"), L("Penyewa", "Tenant")];
+  for (let i = 0; i < 2; i++) {
+    doc.font("Helvetica-Bold").fontSize(9.5).fillColor(BLACK).text(heads[i], colX[i], sigTop, { width: colW });
+    doc.font("Helvetica").fontSize(9.5).fillColor(BLACK);
+    doc.text(`${L("Nama", "Name")}: ${dash(i === 0 ? landlord.fullName : tenant.fullName)}`, colX[i], sigTop + 16, { width: colW });
+    doc.text(`${L("No. IC", "ID No.")}: ________________`, colX[i], sigTop + 32, { width: colW });
+    doc.text(`${L("Tarikh", "Date")}: ________________`, colX[i], sigTop + 48, { width: colW });
+    // signing line with generous space
+    doc.moveTo(colX[i], sigTop + 92).lineTo(colX[i] + colW - 20, sigTop + 92).lineWidth(0.7).strokeColor("#888888").stroke();
+    doc.font("Helvetica").fontSize(8.5).fillColor(GREY).text(L("Tandatangan", "Signature"), colX[i], sigTop + 96, { width: colW });
+  }
+  doc.y = sigTop + 130;
+  doc.font("Helvetica-Bold").fontSize(9.5).fillColor(BLACK).text(L("Saksi (jika ada)", "Witness (if any)"), 60, doc.y, { width: colW });
+  doc.font("Helvetica").fontSize(9.5).fillColor(BLACK).text(`${L("Nama", "Name")}: ________________`, 60, doc.y + 16, { width: colW });
+  doc.text(`${L("Tarikh", "Date")}: ________________`, 60, doc.y + 32, { width: colW });
+  doc.moveTo(60, doc.y + 76).lineTo(60 + colW - 20, doc.y + 76).lineWidth(0.7).strokeColor("#888888").stroke();
+  doc.font("Helvetica").fontSize(8.5).fillColor(GREY).text(L("Tandatangan", "Signature"), 60, doc.y + 80, { width: colW });
+
+  // footer notice + page numbers
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i++) {
+    doc.switchToPage(i);
+    doc.font("Helvetica").fontSize(8).fillColor(GREY)
+      .text(`${L("Muka surat", "Page")} ${i - range.start + 1} / ${range.count}`, 60, doc.page.height - 48, { align: "center", width: W });
+    if (i === range.start) {
+      doc.fontSize(7.5).fillColor("#999999")
+        .text(L("Template ini adalah dokumen sampel D'Teratak Bak dan bukan nasihat undang-undang. Sila semak dengan keperluan undang-undang dan setem Malaysia yang berkenaan.", "This is a D'Teratak Bak sample template and not legal advice. Review against applicable Malaysian legal and stamping requirements."), 60, doc.page.height - 66, { align: "center", width: W });
+    }
+  }
 
   doc.end();
   return done;
