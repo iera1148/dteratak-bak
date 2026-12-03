@@ -111,9 +111,41 @@ export default function PropertyForm({
             <input name="city" defaultValue={e.city} required className="input" />
           </div>
           <div>
-            <label className="label">{L("Negeri", "State")} *</label>
-            <input name="state" defaultValue={e.state} required className="input" />
-          </div>
+          <label className="label">{L("Negeri", "State")} *</label>
+          <select
+            name="state"
+            defaultValue={e.state || ""}
+            required
+            className="input"
+          >
+            <option value="" disabled>
+              {L("Pilih Negeri", "Select State")}
+            </option>
+
+            <option value="Johor">Johor</option>
+            <option value="Kedah">Kedah</option>
+            <option value="Kelantan">Kelantan</option>
+            <option value="Melaka">Melaka</option>
+            <option value="Negeri Sembilan">Negeri Sembilan</option>
+            <option value="Pahang">Pahang</option>
+            <option value="Perak">Perak</option>
+            <option value="Perlis">Perlis</option>
+            <option value="Pulau Pinang">Pulau Pinang</option>
+            <option value="Sabah">Sabah</option>
+            <option value="Sarawak">Sarawak</option>
+            <option value="Selangor">Selangor</option>
+            <option value="Terengganu">Terengganu</option>
+            <option value="Wilayah Persekutuan Kuala Lumpur">
+              Wilayah Persekutuan Kuala Lumpur
+            </option>
+            <option value="Wilayah Persekutuan Putrajaya">
+              Wilayah Persekutuan Putrajaya
+            </option>
+            <option value="Wilayah Persekutuan Labuan">
+              Wilayah Persekutuan Labuan
+            </option>
+          </select>
+        </div>
           <div>
             <label className="label">{L("Poskod", "Postcode")}</label>
             <input name="postcode" defaultValue={e.postcode} className="input" />
