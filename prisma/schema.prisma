@@ -70,6 +70,9 @@ model Property {
 
   images         PropertyImage[]
   contact        PropertyContactSetting?
+
+  @@index([ownerId])
+  @@index([propertyType, status])
   availability   Availability[]
   attractions    Attraction[]
   tenancies      Tenancy[]
@@ -92,6 +95,8 @@ model PropertyImage {
   captionBm    String?
   captionEn    String?
   createdAt    DateTime @default(now())
+
+  @@index([propertyId, displayOrder])
 }
 
 model PropertyContactSetting {
@@ -159,6 +164,9 @@ model Tenancy {
   rentalPayments RentalPayment[]
   agreements     TenancyAgreement[]
   maintenanceReports MaintenanceReport[]
+
+  @@index([ownerId])
+  @@index([profileId, status])
 }
 
 model TenantInvitation {
@@ -203,6 +211,7 @@ model RentalCharge {
   payments RentalPayment[]
 
   @@unique([tenantId, category, billingPeriod])
+  @@index([ownerId, status])
 }
 
 model RentalPayment {
@@ -226,6 +235,9 @@ model RentalPayment {
   createdAt          DateTime  @default(now())
 
   verifier Profile? @relation("VerifiedRentalPayments", fields: [verifiedBy], references: [id])
+
+  @@index([ownerId, status])
+  @@index([tenantId])
 }
 
 model TenancyAgreement {
@@ -321,6 +333,8 @@ model Expense {
   attachmentStoragePath String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+
+  @@index([ownerId, expenseDate])
 }
 
 model HomestayBooking {
@@ -363,6 +377,10 @@ model HomestayBooking {
   refunds      BookingRefund[]
   notifications Notification[]
   communications BookingCommunication[]
+
+  @@index([ownerId, bookingStatus])
+  @@index([propertyId, checkInDate, checkOutDate])
+  @@index([createdAt])
 }
 
 model HomestayPayment {
@@ -382,6 +400,8 @@ model HomestayPayment {
   createdAt            DateTime  @default(now())
 
   verifier Profile? @relation("VerifiedHomestayPayments", fields: [verifiedBy], references: [id])
+
+  @@index([bookingId, paymentStatus])
 }
 
 model OwnerPaymentSetting {
@@ -462,6 +482,8 @@ model Notification {
   message           String
   isRead            Boolean   @default(false)
   createdAt         DateTime  @default(now())
+
+  @@index([recipientProfileId, isRead])
 }
 
 model Session {
@@ -471,6 +493,8 @@ model Session {
   profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([profileId])
 }
 
 model AuditLog {

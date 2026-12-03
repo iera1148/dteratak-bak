@@ -43,7 +43,12 @@ export default async function HomestayListPage({
   if (sp.sort === "price_asc") orderBy = { pricePerNight: "asc" };
   if (sp.sort === "price_desc") orderBy = { pricePerNight: "desc" };
 
-  const properties = await prisma.property.findMany({ where, include: { images: { orderBy: { displayOrder: "asc" } } }, orderBy });
+  // Fetch only the cover image for listing cards (1 image per property, not all 10)
+  const properties = await prisma.property.findMany({
+    where,
+    include: { images: { where: { isCover: true }, take: 1 } },
+    orderBy,
+  });
 
   return (
     <PublicShell>

@@ -16,7 +16,7 @@ export default async function OwnerPropertiesPage() {
 
   const properties = await prisma.property.findMany({
     where: { ownerId: user.id, status: { not: "ARCHIVED" } },
-    include: { images: { orderBy: { displayOrder: "asc" } }, tenancies: { where: { status: "ACTIVE" } }, _count: { select: { bookings: true } } },
+    include: { images: { where: { isCover: true }, take: 1 }, tenancies: { where: { status: "ACTIVE" } }, _count: { select: { bookings: true } } },
     orderBy: { createdAt: "desc" },
   });
 

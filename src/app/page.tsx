@@ -11,7 +11,7 @@ export default async function HomePage() {
   const lang = await getLang();
   const featured = await prisma.property.findMany({
     where: { propertyType: "HOMESTAY", status: "PUBLISHED" },
-    include: { images: { orderBy: { displayOrder: "asc" } }, contact: true },
+    include: { images: { where: { isCover: true }, take: 1 } },
     orderBy: { createdAt: "desc" },
     take: 6,
   });

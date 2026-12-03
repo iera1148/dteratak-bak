@@ -20,52 +20,61 @@ export default async function OwnerOverview() {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [properties, bookings, tenancies, homestayPayments, rentalPayments, expenses, notifications] = await Promise.all([
-    prisma.property.findMany({ where: { ownerId: user.id } }),
+  // Aggregations instead of loading full tables (fewer rows over the wire).
+  const [
+    properties, bookings, activeTenants, homestayIncomeAgg, rentalIncomeAgg,
+    expenseAgg, monthlyHomestayAgg, monthlyRentalAgg, monthlyExpenseAgg,
+    outstandingAgg, awaitingHs, awaitingRent, notifications,
+  ] = await Promise.all([
+    prisma.property.findMany({ where: { ownerId: user.id }, select: { propertyType: true, status: true } }),
     prisma.homestayBooking.findMany({
       where: { ownerId: user.id },
-      include: { property: { select: { propertyName: true } } },
+      select: { id: true, bookingStatus: true, checkInDate: true, guestName: true, bookingReference: true, createdAt: true, property: { select: { propertyName: true } } },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.tenancy.findMany({ where: { ownerId: user.id, status: { in: ["ACTIVE", "UPCOMING"] } } }),
-    prisma.homestayPayment.findMany({ where: { booking: { ownerId: user.id }, paymentStatus: "VERIFIED" } }),
-    prisma.rentalPayment.findMany({ where: { ownerId: user.id, status: "VERIFIED" } }),
-    prisma.expense.findMany({ where: { ownerId: user.id } }),
-    prisma.notification.findMany({ where: { recipientProfileId: user.id }, orderBy: { createdAt: "desc" }, take: 6 }),
+    prisma.tenancy.count({ where: { ownerId: user.id, status: "ACTIVE" } }),
+    prisma.homestayPayment.aggregate({ where: { booking: { ownerId: user.id }, paymentStatus: "VERIFIED" }, _sum: { paymentAmount: true } }),
+    prisma.rentalPayment.aggregate({ where: { ownerId: user.id, status: "VERIFIED" }, _sum: { amount: true } }),
+    prisma.expense.aggregate({ where: { ownerId: user.id }, _sum: { amount: true } }),
+    prisma.homestayPayment.aggregate({ where: { booking: { ownerId: user.id }, paymentStatus: "VERIFIED", verifiedAt: { gte: monthStart } }, _sum: { paymentAmount: true } }),
+    prisma.rentalPayment.aggregate({ where: { ownerId: user.id, status: "VERIFIED", verifiedAt: { gte: monthStart } }, _sum: { amount: true } }),
+    prisma.expense.aggregate({ where: { ownerId: user.id, expenseDate: { gte: monthStart } }, _sum: { amount: true } }),
+    prisma.rentalCharge.findMany({
+      where: { ownerId: user.id, status: { in: ["PENDING", "PARTIALLY_PAID", "OVERDUE"] } },
+      select: { amountDue: true },
+    }),
+    prisma.homestayPayment.count({ where: { booking: { ownerId: user.id }, paymentStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+    prisma.rentalPayment.count({ where: { ownerId: user.id, status: "SUBMITTED" } }),
+    prisma.notification.findMany({ where: { recipientProfileId: user.id }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, title: true, message: true, isRead: true, createdAt: true } }),
   ]);
+
+  // Outstanding rental: charges minus verified payments, computed in DB via groupBy where possible
+  const unpaidCharges = outstandingAgg.reduce((s2, c) => s2 + c.amountDue, 0);
+  const paidForOpen = await prisma.rentalPayment.aggregate({
+    where: { ownerId: user.id, status: "VERIFIED", rentalChargeId: { not: null }, rentalCharge: { status: { in: ["PENDING", "PARTIALLY_PAID", "OVERDUE"] } } },
+    _sum: { amount: true },
+  });
+  const outstandingRental = Math.max(0, unpaidCharges - (paidForOpen._sum.amount || 0));
+
+  const verifiedHomestay = homestayIncomeAgg._sum.paymentAmount || 0;
+  const verifiedRental = rentalIncomeAgg._sum.amount || 0;
+  const totalExpenses = expenseAgg._sum.amount || 0;
+  const netFlow = verifiedHomestay + verifiedRental - totalExpenses;
+  const monthlyHomestay = monthlyHomestayAgg._sum.paymentAmount || 0;
+  const monthlyRental = monthlyRentalAgg._sum.amount || 0;
+  const monthlyExpenses = monthlyExpenseAgg._sum.amount || 0;
+  const monthlyIncome = monthlyHomestay + monthlyRental;
 
   const homestays = properties.filter((p) => p.propertyType === "HOMESTAY");
   const rentals = properties.filter((p) => p.propertyType === "RENTAL");
   const pendingBookings = bookings.filter((b) => b.bookingStatus === "PENDING").length;
   const confirmedBookings = bookings.filter((b) => b.bookingStatus === "CONFIRMED").length;
   const upcomingCheckins = bookings.filter((b) => b.bookingStatus === "CONFIRMED" && b.checkInDate >= now).length;
-
-  const verifiedHomestay = fromCents(homestayPayments.reduce((s, p) => s + toCents(p.paymentAmount), 0));
-  const verifiedRental = fromCents(rentalPayments.reduce((s, p) => s + toCents(p.amount), 0));
-  const totalExpenses = fromCents(expenses.reduce((s, e) => s + toCents(e.amount), 0));
-  const netFlow = verifiedHomestay + verifiedRental - totalExpenses;
-
-  const monthlyHomestay = fromCents(homestayPayments.filter((p) => p.verifiedAt && p.verifiedAt >= monthStart).reduce((s, p) => s + toCents(p.paymentAmount), 0));
-  const monthlyRental = fromCents(rentalPayments.filter((p) => p.verifiedAt && p.verifiedAt >= monthStart).reduce((s, p) => s + toCents(p.amount), 0));
-  const monthlyExpenses = fromCents(expenses.filter((e) => e.expenseDate >= monthStart).reduce((s, e) => s + toCents(e.amount), 0));
-  const monthlyIncome = monthlyHomestay + monthlyRental;
-
-  // outstanding rental = unpaid charges
-  const charges = await prisma.rentalCharge.findMany({ where: { ownerId: user.id, status: { in: ["PENDING", "PARTIALLY_PAID", "OVERDUE"] } } });
-  const paymentsByCharge = await prisma.rentalPayment.findMany({ where: { ownerId: user.id, status: "VERIFIED", rentalChargeId: { not: null } } });
-  const paidByCharge = new Map<string, number>();
-  for (const p of paymentsByCharge) {
-    if (p.rentalChargeId) paidByCharge.set(p.rentalChargeId, (paidByCharge.get(p.rentalChargeId) || 0) + p.amount);
-  }
-  const outstandingRental = charges.reduce((s, c) => s + Math.max(0, c.amountDue - (paidByCharge.get(c.id) || 0)), 0);
-
-  const awaitingVerification =
-    (await prisma.homestayPayment.count({ where: { booking: { ownerId: user.id }, paymentStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] } } })) +
-    (await prisma.rentalPayment.count({ where: { ownerId: user.id, status: "SUBMITTED" } }));
+  const awaitingVerification = awaitingHs + awaitingRent;
 
   const stats = [
     { icon: Home, label: L("Properti", "Properties"), value: properties.filter((p) => p.status !== "ARCHIVED").length, sub: `${homestays.length} ${L("homestay", "homestays")} · ${rentals.length} ${L("sewaan", "rentals")}` },
-    { icon: Users, label: L("Penyewa aktif", "Active tenants"), value: tenancies.filter((tc) => tc.status === "ACTIVE").length },
+    { icon: Users, label: L("Penyewa aktif", "Active tenants"), value: activeTenants },
     { icon: CalendarCheck, label: L("Tempahan menunggu", "Pending bookings"), value: pendingBookings, sub: `${confirmedBookings} ${L("disahkan", "confirmed")}` },
     { icon: Clock, label: L("Daftar masuk akan datang", "Upcoming check-ins"), value: upcomingCheckins },
     { icon: Banknote, label: L("Baki sewa tertunggak", "Outstanding rental"), value: fmtMYR(outstandingRental) },

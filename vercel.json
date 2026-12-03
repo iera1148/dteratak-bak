@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "src/app/api/**/route.ts": {
+      "memory": 1024
+    }
+  }
+}

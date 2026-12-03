@@ -15,14 +15,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ buck
 
   const user = await getSessionUser();
 
-  async function serve(rel: string, bucketKey: Parameters<typeof readFile>[0]) {
+  async function serve(rel: string, bucketKey: Parameters<typeof readFile>[0], cacheKind: "public" | "private" = "private") {
     const data = await readFile(bucketKey, rel);
     if (!data) return jsonError("NOT_FOUND", 404);
+    // Filenames are unique per upload, so public images can be cached hard;
+    // private documents must never be cached in shared caches.
+    const cacheControl = cacheKind === "public"
+      ? "public, max-age=31536000, immutable"
+      : "private, no-store";
     return new NextResponse(new Uint8Array(data), {
-      headers: {
-        "Content-Type": contentTypeFor(rel),
-        "Cache-Control": "private, no-store",
-      },
+      headers: { "Content-Type": contentTypeFor(rel), "Cache-Control": cacheControl },
     });
   }
 
@@ -32,7 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ buck
       const image = await prisma.propertyImage.findFirst({
         where: { storagePath: path, property: { status: "PUBLISHED", propertyType: "HOMESTAY" } },
       });
-      if (image) return serve(path, "propertyImages");
+      if (image) return serve(path, "propertyImages", "public");
 
       if (!user) return jsonError("UNAUTHORIZED", 401);
       const privImage = await prisma.propertyImage.findFirst({
@@ -130,7 +132,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ buck
     case "business-profile": {
       // public profile photo of the designated business contact
       const profile = await prisma.businessProfile.findFirst({ where: { profilePhotoPath: path } });
-      if (profile) return serve(path, "businessProfile");
+      if (profile) return serve(path, "businessProfile", "public");
       return jsonError("UNAUTHORIZED", 401);
     }
 

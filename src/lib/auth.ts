@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { prisma } from "./db";
 import { sha256, randomToken, SESSION_COOKIE } from "./utils";
 
@@ -36,7 +37,9 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+// React cache() deduplicates the session lookup for the lifetime of a single
+// request/render pass — layout + page + API handlers share one DB round-trip.
+export const getSessionUser = cache(async function _getSessionUser(): Promise<SessionUser | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -58,7 +61,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     role: p.role as "OWNER" | "TENANT",
     preferredLanguage: p.preferredLanguage,
   };
-}
+});
 
 export async function requireRole(role: "OWNER" | "TENANT"): Promise<SessionUser> {
   const user = await getSessionUser();

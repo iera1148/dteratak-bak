@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { fmtMYR, fmtDate } from "@/lib/i18n";
 
 type Payment = {
@@ -29,6 +30,7 @@ export default function GuestReceiptUpload({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
   const [showCancel, setShowCancel] = useState(false);
   const [cancelMsg, setCancelMsg] = useState<string | null>(null);
 
@@ -53,7 +55,7 @@ export default function GuestReceiptUpload({
     }
     setMessage(L("Bayaran telah dihantar untuk pengesahan pemilik.", "Payment submitted for owner verification."));
     formEl.reset();
-    setTimeout(() => window.location.reload(), 1200);
+    router.refresh(); // soft refresh of the server-rendered tracking data only
   }
 
   async function requestCancel(e: React.FormEvent) {

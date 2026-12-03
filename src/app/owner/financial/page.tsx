@@ -4,7 +4,11 @@ import { getLang } from "@/lib/api";
 import { t, fmtMYR } from "@/lib/i18n";
 import { toCents, fromCents } from "@/lib/utils";
 import FinancialFilters from "@/components/FinancialFilters";
-import FinancialCharts from "@/components/FinancialCharts";
+import dynamicImport from "next/dynamic";
+
+const FinancialCharts = dynamicImport(() => import("@/components/FinancialCharts"), {
+  loading: () => <div className="grid gap-6 lg:grid-cols-2"><div className="card h-[320px] animate-pulse rounded-xl" /><div className="card h-[320px] animate-pulse rounded-xl" /></div>,
+});
 
 export const dynamic = "force-dynamic";
 
@@ -32,33 +36,38 @@ export default async function OwnerFinancialPage({
   const [homestayPayments, rentalPayments, expenses, refunds, depositCharges] = await Promise.all([
     prisma.homestayPayment.findMany({
       where: { paymentStatus: "VERIFIED", verifiedAt: { gte: from, lte: to }, booking: { ownerId: user.id, propertyId: { in: propIds } } },
-      include: { booking: { include: { property: { select: { id: true, propertyType: true } } } } },
+      select: { paymentAmount: true, verifiedAt: true },
     }),
     prisma.rentalPayment.findMany({
       where: { status: "VERIFIED", verifiedAt: { gte: from, lte: to }, ownerId: user.id, propertyId: { in: propIds } },
-      include: { rentalCharge: { select: { category: true } } },
+      select: { amount: true, verifiedAt: true, rentalCharge: { select: { category: true } } },
     }),
-    prisma.expense.findMany({ where: { ownerId: user.id, propertyId: { in: propIds }, expenseDate: { gte: from, lte: to } } }),
-    prisma.bookingRefund.findMany({
+    prisma.expense.findMany({
+      where: { ownerId: user.id, propertyId: { in: propIds }, expenseDate: { gte: from, lte: to } },
+      select: { amount: true, expenseDate: true },
+    }),
+    prisma.bookingRefund.aggregate({
       where: { refundStatus: "REFUNDED", booking: { ownerId: user.id, propertyId: { in: propIds } }, processedAt: { gte: from, lte: to } },
+      _sum: { refundAmount: true },
     }),
-    prisma.rentalPayment.findMany({
+    prisma.rentalPayment.aggregate({
       where: { status: "VERIFIED", ownerId: user.id, rentalCharge: { category: "DEPOSIT" } },
+      _sum: { amount: true },
     }),
   ]);
 
-  let homestayIncome = 0, rentalIncome = 0, utilityIncome = 0, otherIncome = 0;
+  let homestayIncome = 0, rentalIncome = 0, utilityIncome = 0;
   for (const p of homestayPayments) homestayIncome += p.paymentAmount;
   for (const p of rentalPayments) {
     const cat = p.rentalCharge?.category;
     if (cat === "ELECTRICITY" || cat === "WATER" || cat === "INTERNET") utilityIncome += p.amount;
-    else if (cat === "DEPOSIT") continue; // deposits tracked separately
+    else if (cat === "DEPOSIT") continue;
     else rentalIncome += p.amount;
   }
   const totalExpenses = fromCents(expenses.reduce((s, e) => s + toCents(e.amount), 0));
-  const totalRefunds = fromCents(refunds.reduce((s, r) => s + toCents(r.refundAmount), 0));
-  const depositsHeld = fromCents(depositCharges.filter((p) => propIds.includes(p.propertyId)).reduce((s, p) => s + toCents(p.amount), 0));
-  const netCashFlow = homestayIncome + rentalIncome + utilityIncome + otherIncome - totalExpenses;
+  const totalRefunds = refunds._sum.refundAmount || 0;
+  const depositsHeld = depositCharges._sum.amount || 0;
+  const netCashFlow = homestayIncome + rentalIncome + utilityIncome - totalExpenses;
 
   // monthly series for charts (last 12 months)
   const months: { key: string; label: string; homestay: number; rental: number; expense: number }[] = [];
@@ -75,6 +84,7 @@ export default async function OwnerFinancialPage({
     const m = months.find((x) => x.key === k);
     if (m) m.homestay += p.paymentAmount;
   }
+  // unchanged loop logic below still works with selected fields
   for (const p of rentalPayments) {
     if (!p.verifiedAt) continue;
     const k = `${p.verifiedAt.getFullYear()}-${p.verifiedAt.getMonth()}`;
