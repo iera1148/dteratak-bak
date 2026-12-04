@@ -2,14 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, AlertTriangle } from "lucide-react";
+import dynamicImport from "next/dynamic";
+const LocationPicker = dynamicImport(() => import("@/components/LocationPicker"), {
+  loading: () => <div className="h-72 animate-pulse rounded-lg bg-gray-100" />,
+});
+const NearbyPlacesManager = dynamicImport(() => import("@/components/NearbyPlacesManager"), {
+  loading: () => <div className="h-40 animate-pulse rounded-lg bg-gray-100" />,
+});
+const timeOptions = generateTimeOptions();
+import { MALAYSIAN_STATES, MAJOR_CITIES, generateTimeOptions, PAYMENT_DEADLINE_OPTIONS, REVIEW_DEADLINE_OPTIONS } from "@/lib/malaysia";
 
 export default function PropertyForm({
   lang,
   existing,
+  attractions = [],
 }: {
   lang: "bm" | "en";
   existing?: any;
+  attractions?: any[];
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -20,9 +31,17 @@ export default function PropertyForm({
   const isEdit = Boolean(existing);
 
   const [type, setType] = useState<string>(e.propertyType || "HOMESTAY");
+  const [stateSel, setStateSel] = useState<string>(e.state || "");
+  const [cityInput, setCityInput] = useState<string>(e.city || "");
+  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(
+    e.latitude && e.longitude ? { lat: e.latitude, lon: e.longitude } : null
+  );
+  const [unsaved, setUnsaved] = useState(false);
   const [facilities, setFacilities] = useState<string>(
     (() => { try { return JSON.parse(e.facilities || "[]").join(", "); } catch { return ""; } })()
   );
+
+  function markUnsaved() { setUnsaved(true); setSaved(false); }
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -32,8 +51,10 @@ export default function PropertyForm({
     const payload: any = {
       propertyName: form.get("propertyName"), propertyType: type,
       descriptionBm: form.get("descriptionBm"), descriptionEn: form.get("descriptionEn"),
-      address: form.get("address"), city: form.get("city"), state: form.get("state"), postcode: form.get("postcode"),
-      latitude: form.get("latitude"), longitude: form.get("longitude"),
+      address: form.get("address"), state: stateSel, postcode: form.get("postcode"),
+      latitude: coords?.lat ?? "", longitude: coords?.lon ?? "",
+      stateSel,
+      city: cityInput || form.get("city"),
       bedrooms: form.get("bedrooms"), bathrooms: form.get("bathrooms"), guestCapacity: form.get("guestCapacity"),
       facilities: facilities.split(",").map((f) => f.trim()).filter(Boolean),
       houseRulesBm: form.get("houseRulesBm"), houseRulesEn: form.get("houseRulesEn"),
@@ -73,7 +94,10 @@ export default function PropertyForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} onChange={markUnsaved} className="space-y-6">
+      {unsaved && !saved && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><AlertTriangle size={14} className="mr-1 inline" /> {L("Ada perubahan yang belum disimpan.", "You have unsaved changes.")}</p>
+      )}
       <div className="card p-6">
         <h2 className="font-bold text-[#123D32]">{L("Maklumat Asas", "Basic Information")}</h2>
         <div className="mt-4 grid grid-cols-2 gap-4">
@@ -107,20 +131,38 @@ export default function PropertyForm({
             <input name="address" defaultValue={e.address} required className="input" />
           </div>
           <div>
-            <label className="label">{L("Bandar", "City")} *</label>
-            <input name="city" defaultValue={e.city} required className="input" />
+            <label className="label">{L("Negeri", "State")} *</label>
+            <select value={stateSel} onChange={(ev) => { setStateSel(ev.target.value); setCoords(null); }} required className="input">
+              <option value="">{L("Pilih negeri", "Select state")}</option>
+              {MALAYSIAN_STATES.map((st) => (
+                <option key={st.value} value={st.value}>{lang === "en" ? st.labelEn : st.labelBm}</option>
+              ))}
+            </select>
           </div>
           <div>
-            <label className="label">{L("Negeri", "State")} *</label>
-            <input name="state" defaultValue={e.state} required className="input" />
+            <label className="label">{L("Bandar / daerah", "City / district")} *</label>
+            <input name="city" list="city-list" value={cityInput} onChange={(ev) => setCityInput(ev.target.value)} required className="input"
+              placeholder={L("Pilih atau taip", "Select or type")} />
+            <datalist id="city-list">
+              {(MAJOR_CITIES[stateSel] || []).map((c) => <option key={c} value={c} />)}
+            </datalist>
           </div>
           <div>
             <label className="label">{L("Poskod", "Postcode")}</label>
             <input name="postcode" defaultValue={e.postcode} className="input" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Latitude</label><input name="latitude" type="number" step="any" defaultValue={e.latitude ?? ""} className="input" /></div>
-            <div><label className="label">Longitude</label><input name="longitude" type="number" step="any" defaultValue={e.longitude ?? ""} className="input" /></div>
+          <div className="text-sm text-gray-500 self-end">{L("Negara: Malaysia", "Country: Malaysia")}</div>
+          <div className="col-span-2">
+            <label className="label">{L("Lokasi pada peta", "Location on map")}</label>
+            <LocationPicker
+              lang={lang}
+              initialLat={e.latitude}
+              initialLon={e.longitude}
+              onConfirm={(c) => { setCoords({ lat: c.lat, lon: c.lon }); setSaved(false); }}
+            />
+            {coords && (
+              <p className="mt-2 text-xs text-emerald-700">{L("Lokasi disahkan:", "Location confirmed:")} {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)} {L("(disimpan bersama hartanah)", "(saved with the property)")}</p>
+            )}
           </div>
         </div>
       </div>
@@ -136,8 +178,18 @@ export default function PropertyForm({
               <div><label className="label">{L("Harga semalam (RM)", "Price per night (RM)")} *</label><input name="pricePerNight" type="number" step="0.01" min={1} defaultValue={e.pricePerNight} required className="input" /></div>
               <div><label className="label">{L("Yuran pembersihan (RM)", "Cleaning fee (RM)")}</label><input name="cleaningFee" type="number" step="0.01" min={0} defaultValue={e.cleaningFee ?? 0} className="input" /></div>
               <div><label className="label">{L("Penginapan minimum (malam)", "Minimum stay (nights)")}</label><input name="minStayNights" type="number" min={1} defaultValue={e.minStayNights ?? 1} className="input" /></div>
-              <div><label className="label">{L("Daftar masuk", "Check-in time")}</label><input name="checkInTime" defaultValue={e.checkInTime || "15:00"} className="input" placeholder="15:00" /></div>
-              <div><label className="label">{L("Daftar keluar", "Check-out time")}</label><input name="checkOutTime" defaultValue={e.checkOutTime || "12:00"} className="input" placeholder="12:00" /></div>
+              <div>
+                <label className="label">{L("Daftar masuk", "Check-in time")}</label>
+                <select name="checkInTime" defaultValue={e.checkInTime || "15:00"} className="input">
+                  {timeOptions.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">{L("Daftar keluar", "Check-out time")}</label>
+                <select name="checkOutTime" defaultValue={e.checkOutTime || "12:00"} className="input">
+                  {timeOptions.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </div>
             </>
           )}
           {type === "RENTAL" && (
@@ -155,6 +207,13 @@ export default function PropertyForm({
         </div>
       </div>
 
+      {type === "HOMESTAY" && coords && (
+        <div className="card p-6">
+          <h2 className="font-bold text-[#123D32]">{L("Tempat Menarik Berdekatan", "Nearby Places")}</h2>
+          <NearbyPlacesManager lang={lang} propertyId={e?.id || ""} hasCoords={Boolean(coords && e?.id)} attractions={attractions} />
+        </div>
+      )}
+
       {type === "HOMESTAY" && (
         <div className="card p-6">
           <h2 className="font-bold text-[#123D32]">{L("Polisi Deposit & Bayaran", "Deposit & Payment Policy")}</h2>
@@ -169,6 +228,13 @@ export default function PropertyForm({
               </select>
             </div>
             <div><label className="label">{L("Nilai deposit", "Deposit value")}</label><input name="depositValue" type="number" step="0.01" min={0} defaultValue={e.depositValue ?? 50} className="input" /></div>
+            <div>
+              <label className="label">{L("Tempoh akhir bayaran", "Payment deadline")}</label>
+              <select name="paymentDeadlineHours" defaultValue={e.paymentDeadlineHours ?? 24} className="input">
+                {PAYMENT_DEADLINE_OPTIONS.map((h) => <option key={h} value={h}>{h} {L("jam", h === 1 ? "hour" : "hours")}</option>)}
+                <option value="168">72 {L("jam", "hours")}+</option>
+              </select>
+            </div>
             <label className="mt-6 flex items-center gap-2 text-sm text-gray-600">
               <input type="checkbox" name="cashAllowed" defaultChecked={e.cashAllowed} className="mt-0.5" />
               {L("Benarkan bayaran tunai semasa ketibaan", "Allow cash upon arrival")}

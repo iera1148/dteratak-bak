@@ -115,21 +115,56 @@ export default async function HomestayDetailPage({ params }: { params: Promise<{
             {attractions.length > 0 && (
               <section>
                 <h2 className="text-lg font-bold text-[#123D32]">{t("nearby_attractions", lang)}</h2>
-                <div className="mt-3 space-y-3">
-                  {attractions.map((a) => (
-                    <div key={a.id} className="card flex items-start justify-between p-4">
-                      <div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {attractions.filter((a) => a.isPublished !== false).sort((x, y) => x.displayOrder - y.displayOrder).map((a) => {
+                    const mapsUrl = a.latitude && a.longitude
+                      ? `https://www.google.com/maps/dir/?api=1&destination=${a.latitude},${a.longitude}`
+                      : a.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address)}` : null;
+                    return (
+                      <div key={a.id} className="card p-4">
                         <p className="font-semibold text-[#123D32]">{a.attractionName}</p>
-                        <p className="text-sm text-gray-500">{a.category}{a.address ? ` · ${a.address}` : ""}</p>
-                        {a.description && <p className="mt-1 text-sm text-gray-600">{a.description}</p>}
-                      </div>
-                      <div className="text-right">
-                        {a.distanceKm !== null && (
-                          <span className="badge bg-[#E8F4EC] text-[#145C43]">{a.distanceKm.toFixed(1)} {t("distance_km", lang)}</span>
+                        <p className="text-xs text-gray-500">{a.category}</p>
+                        {(a.distanceKm !== null || a.travelMinutes !== null) && (
+                          <p className="mt-1 text-sm text-gray-600">
+                            {a.distanceKm !== null && <>{a.distanceKm < 1 ? `${Math.round(a.distanceKm * 1000)} m` : `${a.distanceKm.toFixed(1)} km`} {L("jarak", "away")}</>}
+                            {a.distanceKm !== null && a.travelMinutes !== null && " · "}
+                            {a.travelMinutes !== null && <>{L("±", "≈")} {a.travelMinutes < 60 ? `${a.travelMinutes} ${L("minit", a.travelMinutes === 1 ? "minute" : "minutes")}` : `${Math.floor(a.travelMinutes / 60)} ${L("jam", "h")} ${a.travelMinutes % 60 ? `${a.travelMinutes % 60} ${L("minit", "m")}` : ""}`} {a.travelMode === "WALKING" ? L("berjalan kaki", "on foot") : L("dengan kereta", "by car")}</>}
+                          </p>
                         )}
+                        {a.description && <p className="mt-1 text-sm text-gray-600">{a.description}</p>}
+                        {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#145C43] hover:underline">{L("Lihat Arah", "View Directions")} →</a>}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs text-gray-400">
+                  {L("Jarak dan masa perjalanan adalah anggaran dan mungkin berbeza mengikut laluan serta keadaan trafik.", "Distances and travel times are estimates and may vary depending on routes and traffic conditions.")}
+                </p>
+              </section>
+            )}
+
+            {property.latitude && property.longitude && (
+              <section>
+                <h2 className="text-lg font-bold text-[#123D32]">{L("Lokasi", "Location")}</h2>
+                <div className="mt-3 overflow-hidden rounded-xl border" style={{ zIndex: 0 }}>
+                  <iframe
+                    title={L("Peta lokasi", "Location map")}
+                    width="100%"
+                    height="300"
+                    loading="lazy"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${property.longitude - 0.01},${property.latitude - 0.008},${property.longitude + 0.01},${property.latitude + 0.008}&layer=mapnik&marker=${property.latitude},${property.longitude}`}
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${property.latitude},${property.longitude}`} target="_blank" rel="noreferrer" className="btn-outline !py-2 text-sm">
+                    {L("Dapatkan Arah (Google)", "Get Directions (Google)")}
+                  </a>
+                  <a href={`https://waze.com/ul?ll=${property.latitude},${property.longitude}&navigate=yes`} target="_blank" rel="noreferrer" className="btn-outline !py-2 text-sm">
+                    {L("Buka Waze", "Open in Waze")}
+                  </a>
+                  <a href={`https://www.google.com/maps/search/?api=1&query=${property.latitude},${property.longitude}`} target="_blank" rel="noreferrer" className="btn-outline !py-2 text-sm">
+                    {L("Buka Google Maps", "Open in Google Maps")}
+                  </a>
                 </div>
               </section>
             )}

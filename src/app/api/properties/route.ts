@@ -23,7 +23,13 @@ function parseBody(body: Record<string, unknown>) {
   if (body.descriptionEn !== undefined) data.descriptionEn = String(body.descriptionEn);
   if (str("address")) data.address = str("address");
   if (str("city")) data.city = str("city");
-  if (str("state")) data.state = str("state");
+  if (str("state")) {
+    const VALID_STATES = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya"];
+    const raw = String(str("state")).trim();
+    // accept legacy free-text values (migrated records), normalise common variants
+    const match = VALID_STATES.find((v) => v.toLowerCase() === raw.toLowerCase());
+    data.state = match || raw;
+  }
   if (str("postcode") !== undefined) data.postcode = str("postcode");
   if (n("latitude") !== undefined) data.latitude = n("latitude");
   if (n("longitude") !== undefined) data.longitude = n("longitude");

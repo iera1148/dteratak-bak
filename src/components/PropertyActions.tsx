@@ -21,6 +21,12 @@ export default function PropertyActions({
   const [error, setError] = useState<string | null>(null);
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
 
+  async function doSetStatus(e: React.MouseEvent, next: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    await setStatus(next, "", "");
+  }
+
   async function setStatus(next: string, msgBm: string, msgEn: string) {
     setBusy(true);
     const res = await fetch("/api/properties", {
@@ -55,26 +61,26 @@ export default function PropertyActions({
   }
 
   return (
-    <div className="relative" onMouseLeave={() => !confirmDelete && setOpen(false)}>
-      <button aria-label={L("Tindakan", "Actions")} onClick={() => setOpen(!open)}
+    <div className="relative" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <button aria-label={L("Tindakan", "Actions")} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50">
         <MoreHorizontal size={16} />
       </button>
       {open && (
         <div className="absolute right-0 top-9 z-20 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
-          <a href={`/owner/properties/${propertyId}`} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Pencil size={14} /> {L("Edit Hartanah", "Edit Property")}</a>
-          <a href={`/owner/properties/${propertyId}`} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Images size={14} /> {L("Urus Gambar", "Manage Photos")}</a>
+          <a href={`/owner/properties/${propertyId}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Pencil size={14} /> {L("Edit Hartanah", "Edit Property")}</a>
+          <a href={`/owner/properties/${propertyId}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Images size={14} /> {L("Urus Gambar", "Manage Photos")}</a>
           <div className="my-1 border-t border-gray-100" />
           {status !== "PUBLISHED" && (
-            <button disabled={busy} onClick={() => setStatus("PUBLISHED", "", "")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">{L("Terbitkan Hartanah", "Publish Property")}</button>
+            <button disabled={busy} onClick={(e) => doSetStatus(e, "PUBLISHED")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">{L("Terbitkan Hartanah", "Publish Property")}</button>
           )}
           {status === "PUBLISHED" && (
-            <button disabled={busy} onClick={() => setStatus("UNAVAILABLE", "", "")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">{L("Nyahterbitkan Hartanah", "Unpublish Property")}</button>
+            <button disabled={busy} onClick={(e) => doSetStatus(e, "UNAVAILABLE")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">{L("Nyahterbitkan Hartanah", "Unpublish Property")}</button>
           )}
           {status !== "ARCHIVED" ? (
-            <button disabled={busy} onClick={() => setStatus("ARCHIVED", "", "")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><Archive size={14} /> {L("Arkibkan Hartanah", "Archive Property")}</button>
+            <button disabled={busy} onClick={(e) => doSetStatus(e, "ARCHIVED")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><Archive size={14} /> {L("Arkibkan Hartanah", "Archive Property")}</button>
           ) : (
-            <button disabled={busy} onClick={() => setStatus("DRAFT", "", "")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><ArchiveRestore size={14} /> {L("Pulihkan", "Restore")}</button>
+            <button disabled={busy} onClick={(e) => doSetStatus(e, "DRAFT")} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><ArchiveRestore size={14} /> {L("Pulihkan", "Restore")}</button>
           )}
           <div className="my-1 border-t border-gray-100" />
           <button onClick={() => setConfirmDelete(true)} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">

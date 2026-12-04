@@ -22,7 +22,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
 
   const property = await prisma.property.findFirst({
     where: { id, ownerId: user.id },
-    include: { images: { orderBy: { displayOrder: "asc" } }, attractions: true, contact: true, paymentSetting: true },
+    include: { images: { orderBy: { displayOrder: "asc" } }, attractions: { orderBy: { displayOrder: "asc" } }, contact: true, paymentSetting: true },
   });
   if (!property) notFound();
 
@@ -39,7 +39,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
       </div>
 
       <PhotoManager propertyId={property.id} images={property.images} lang={lang} />
-      <PropertyForm key={property.updatedAt.toISOString()} lang={lang} existing={property} />
+      <PropertyForm key={property.updatedAt.toISOString()} lang={lang} existing={property} attractions={property.attractions} />
       <AttractionManager propertyId={property.id} attractions={property.attractions} lang={lang} />
       <PaymentSettingsForm lang={lang} propertyId={property.id} setting={property.paymentSetting} contact={property.contact} />
     </div>

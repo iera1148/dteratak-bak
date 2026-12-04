@@ -136,7 +136,20 @@ model Attraction {
   description    String?
   latitude       Float?
   longitude      Float?
+  // smart location fields
+  distanceKm     Float?   // calculated road distance (km), null = straight-line fallback
+  distanceMethod String?  // "ROUTE" | "STRAIGHT_LINE" | "MANUAL"
+  travelMinutes  Int?     // provider or owner-estimated travel time
+  travelMode     String?  // DRIVING | WALKING | MOTORCYCLE | TRANSIT
+  travelSource   String?  // "PROVIDER" | "OWNER"
+  travelNotes    String?
+  calculatedAt   DateTime?
+  featured       Boolean  @default(false)
+  isPublished    Boolean  @default(true)
+  displayOrder   Int      @default(0)
   createdAt      DateTime @default(now())
+
+  @@index([propertyId, isPublished, displayOrder])
 }
 
 model Tenancy {

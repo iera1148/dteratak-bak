@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
+import { PAYMENT_DEADLINE_OPTIONS, REVIEW_DEADLINE_OPTIONS } from "@/lib/malaysia";
 
 export default function PaymentSettingsForm({
   lang, propertyId, setting, contact,
@@ -112,12 +113,18 @@ export default function PaymentSettingsForm({
             </div>
           </div>
           <div>
-            <label className="label">{L("Tempoh akhir bayaran (jam)", "Payment deadline (hours)")}</label>
-            <input name="paymentDeadlineHours" type="number" min={1} max={168} defaultValue={s?.paymentDeadlineHours ?? 24} className="input" />
+            <label className="label">{L("Tempoh akhir bayaran", "Payment deadline")}</label>
+            <select name="paymentDeadlineHours" defaultValue={s?.paymentDeadlineHours ?? 24} className="input">
+              {PAYMENT_DEADLINE_OPTIONS.map((h) => <option key={h} value={h}>{h} {L("jam", h === 1 ? "hour" : "hours")}</option>)}
+              {![1,2,3,6,12,24,48,72].includes(s?.paymentDeadlineHours ?? 24) && <option value={s?.paymentDeadlineHours}>{s?.paymentDeadlineHours} {L("jam (sedia ada)", "hours (current)")}</option>}
+            </select>
           </div>
           <div>
-            <label className="label">{L("Tempoh semakan resit (jam)", "Receipt review deadline (hours)")}</label>
-            <input name="reviewDeadlineHours" type="number" min={1} max={168} defaultValue={s?.reviewDeadlineHours ?? 48} className="input" />
+            <label className="label">{L("Tempoh semakan resit", "Receipt review period")}</label>
+            <select name="reviewDeadlineHours" defaultValue={s?.reviewDeadlineHours ?? 48} className="input">
+              {REVIEW_DEADLINE_OPTIONS.map((h) => <option key={h} value={h}>{h} {L("jam", h === 1 ? "hour" : "hours")}</option>)}
+              {![1,3,6,12,24,48,72].includes(s?.reviewDeadlineHours ?? 48) && <option value={s?.reviewDeadlineHours}>{s?.reviewDeadlineHours} {L("jam (sedia ada)", "hours (current)")}</option>}
+            </select>
           </div>
           <label className="mt-2 col-span-2 flex items-center gap-2 text-sm text-gray-600">
             <input type="checkbox" name="balanceDueBeforeCheckin" defaultChecked={s?.balanceDueBeforeCheckin ?? true} />
