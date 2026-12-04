@@ -12,6 +12,7 @@ export default function PhotoManager({
   images: { id: string; storagePath: string; isCover: boolean; displayOrder: number }[];
   lang: "bm" | "en";
 }) {
+  const MAX_PHOTOS = 30;
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -32,7 +33,7 @@ export default function PhotoManager({
     setUploading(false);
     if (!res.ok) {
       const map: Record<string, string> = {
-        MAX_IMAGES: L("Maksimum 10 gambar setiap properti.", "Maximum 10 photos per property."),
+        MAX_IMAGES: L(`Maksimum ${MAX_PHOTOS} gambar setiap properti.`, `Maximum ${MAX_PHOTOS} photos per property.`),
         INVALID_FILE_TYPE: L("Format fail tidak disokong (JPG/PNG/WEBP).", "Unsupported file format (JPG/PNG/WEBP)."),
         FILE_TOO_LARGE: L("Fail melebihi 5MB.", "File exceeds 5MB."),
       };
@@ -84,13 +85,13 @@ export default function PhotoManager({
         </div>
       )}
 
-      {images.length < 10 && (
+      {images.length < MAX_PHOTOS && (
         <div className="mt-4">
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#87A98C] bg-[#E8F4EC]/50 p-6 text-sm text-gray-500 hover:bg-[#E8F4EC]">
             <ImagePlus size={24} className="text-[#145C43]" />
             {L("Pilih gambar (JPG/PNG/WEBP, maks 5MB setiap satu)", "Select photos (JPG/PNG/WEBP, max 5MB each)")}
             <input type="file" accept=".jpg,.jpeg,.png,.webp" multiple className="hidden"
-              onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 10 - images.length))} />
+              onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, MAX_PHOTOS - images.length))} />
           </label>
           {files.length > 0 && (
             <div className="mt-3 flex items-center gap-3">

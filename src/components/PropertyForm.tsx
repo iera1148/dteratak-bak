@@ -140,7 +140,7 @@ export default function PropertyForm({
             </select>
           </div>
           <div>
-            <label className="label">{L("Bandar / daerah", "City / district")} *</label>
+          <label className="label">{L("Bandar / daerah", "City / district")} *</label>
             <input name="city" list="city-list" value={cityInput} onChange={(ev) => setCityInput(ev.target.value)} required className="input"
               placeholder={L("Pilih atau taip", "Select or type")} />
             <datalist id="city-list">

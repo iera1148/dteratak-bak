@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import { saveFile, deleteFile, validateUpload, IMAGE_TYPES, MAX_IMAGE_SIZE } from "@/lib/storage";
 
-const MAX_IMAGES = 10;
+const MAX_IMAGES = 30;
 
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
