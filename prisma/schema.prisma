@@ -214,17 +214,23 @@ model RentalCharge {
   tenancy       Tenancy   @relation(fields: [tenantId], references: [id])
   propertyId    String
   property      Property  @relation(fields: [propertyId], references: [id])
-  category      String // RENT ELECTRICITY WATER INTERNET MAINTENANCE DEPOSIT OTHER
+  category      String // RENT ELECTRICITY WATER INTERNET MAINTENANCE DEPOSIT OTHER KEY_DEPOSIT ADVANCE_RENT REPAIR CLEANING
   billingPeriod String // e.g. 2026-12
   amountDue     Float
   dueDate       DateTime
   status        String    @default("PENDING") // PENDING PARTIALLY_PAID PAID OVERDUE
+  description   String?   // e.g. "Bil Elektrik November 2026"
+  notes         String?   // owner payment instructions
+  billDocPath   String?   // supporting bill image/PDF
+  published     Boolean   @default(true)
   createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   payments RentalPayment[]
 
   @@unique([tenantId, category, billingPeriod])
   @@index([ownerId, status])
+  @@index([tenantId, status])
 }
 
 model RentalPayment {
@@ -596,4 +602,13 @@ model InvitationCommunication {
   createdAt   DateTime @default(now())
 
   @@index([invitationId])
+}
+
+model PaymentAllocation {
+  id             String       @id @default(cuid())
+  paymentId      String
+  rentalChargeId String
+  createdAt      DateTime     @default(now())
+
+  @@index([paymentId])
 }

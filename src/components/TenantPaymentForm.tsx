@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fmtMYR } from "@/lib/i18n";
+import TenantChargeSelector from "@/components/TenantChargeSelector";
 
 export default function TenantPaymentForm({
   lang, charges, instructions,
 }: {
   lang: "bm" | "en";
-  charges: { id: string; category: string; billingPeriod: string; amountDue: number; dueDate: string; status: string; paidSoFar: number }[];
+  charges: { id: string; category: string; description: string | null; billingPeriod: string; amountDue: number; dueDate: string; status: string; paidSoFar: number; outstanding: number; notes: string | null }[];
   instructions: { bankName: string | null; accountHolderName: string | null; bankAccountNumber: string | null; duitnowQrStoragePath: string | null; paymentInstructions: string } | null;
 }) {
   const router = useRouter();
@@ -17,9 +18,9 @@ export default function TenantPaymentForm({
   const [success, setSuccess] = useState(false);
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
 
-  const [chargeId, setChargeId] = useState("");
-  const selected = charges.find((c) => c.id === chargeId);
-  const suggested = selected ? Math.max(0, selected.amountDue - selected.paidSoFar) : 0;
+  const [selectedCharges, setSelectedCharges] = useState<any[]>([]);
+  const [selectedTotal, setSelectedTotal] = useState(0);
+  const suggested = selectedTotal;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,50 +36,49 @@ export default function TenantPaymentForm({
         INVALID_FILE_TYPE: L("Format fail tidak disokong (JPG/PNG/PDF).", "Unsupported file format (JPG/PNG/PDF)."),
         FILE_TOO_LARGE: L("Fail melebihi 5MB.", "File exceeds 5MB."),
         NOT_FOUND: L("Caj tidak dijumpai.", "Charge not found."),
+        AMOUNT_EXCEEDS_OUTSTANDING: L("Jumlah melebihi baki tertunggak.", "Amount exceeds the outstanding balance."),
+        CHARGE_ALREADY_SETTLED: L("Caj telah dijelaskan.", "Charge already settled."),
+        INVALID_CHARGES: L("Caj tidak sah untuk sewaan anda.", "Invalid charges for your tenancy."),
+        NO_TENANCY: L("Tiada sewaan aktif.", "No active tenancy."),
+        RATE_LIMITED: L("Terlalu banyak percubaan. Cuba lagi sebentar.", "Too many attempts. Try again shortly."),
       };
       setError(map[data.error] || L("Ralat berlaku. Sila cuba lagi.", "An error occurred. Please try again."));
       return;
     }
     setSuccess(true);
     (e.currentTarget as HTMLFormElement).reset();
-    setChargeId("");
     setTimeout(() => router.refresh(), 800);
   }
 
-  const CATEGORY_LABELS: Record<string, [string, string]> = {
-    RENT: [L("Sewa bulanan", "Monthly rent"), L("Sewa bulanan", "Monthly rent")],
-    ELECTRICITY: [L("Elektrik", "Electricity"), L("Elektrik", "Electricity")],
-    WATER: [L("Air", "Water"), L("Air", "Water")],
-    INTERNET: [L("Internet", "Internet"), L("Internet", "Internet")],
-    MAINTENANCE: [L("Penyelenggaraan", "Maintenance"), L("Penyelenggaraan", "Maintenance")],
-    DEPOSIT: [L("Deposit sewa", "Rental deposit"), L("Deposit sewa", "Rental deposit")],
-    OTHER: [L("Lain-lain", "Other"), L("Lain-lain", "Other")],
-  };
-
+  
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <form onSubmit={submit} className="card p-6">
         <h2 className="font-bold text-[#123D32]">{L("Buat Bayaran", "Make Payment")}</h2>
+        {charges.length === 0 && (
+          <div className="mt-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
+            <p>{L("Tiada bil atau caj tertunggak. Anda adalah penghuni yang teratur!", "No outstanding bills or charges. You are all caught up!")}</p>
+          </div>
+        )}
         <p className="mt-1 text-sm text-gray-500">
           {L("Bayaran dibuat secara luaran (DuitNow/pindahan bank). Selepas itu, muat naik resit anda untuk pengesahan pemilik.", "Payments are made externally (DuitNow/bank transfer). Afterwards, upload your receipt for owner verification.")}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className="label">{L("Pilih caj", "Select charge")}</label>
-            <select name="rentalChargeId" value={chargeId} onChange={(e) => setChargeId(e.target.value)} className="input" required>
-              <option value="">— {L("Pilih", "Select")} —</option>
-              {charges.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {(CATEGORY_LABELS[c.category] ? CATEGORY_LABELS[c.category][0] : c.category)} · {c.billingPeriod} · {fmtMYR(c.amountDue - c.paidSoFar)}
-                </option>
-              ))}
-            </select>
+            <TenantChargeSelector
+              lang={lang}
+              charges={charges}
+              propertyCoords={null}
+              onSelectionChange={(sel, total) => { setSelectedCharges(sel); setSelectedTotal(total); }}
+            />
           </div>
-          {selected && (
+          {selectedCharges.length > 0 && (
             <div className="col-span-2 rounded-lg bg-[#E8F4EC] p-3 text-sm">
-              <p><b>{L("Jumlah perlu dibayar", "Amount due")}:</b> {fmtMYR(suggested)}</p>
-              <p><b>{L("Tarikh akhir", "Due date")}:</b> {new Date(selected.dueDate).toLocaleDateString(lang === "en" ? "en-MY" : "ms-MY")}</p>
+              <p><b>{L("Jumlah perlu dibayar", "Outstanding total")}:</b> {fmtMYR(suggested)}</p>
+              {selectedCharges.map((c) => (
+                <p key={c.id} className="text-xs text-gray-600">{c.billingPeriod} — {fmtMYR(c.outstanding)}</p>
+              ))}
             </div>
           )}
           <div><label className="label">{L("Jumlah bayaran (RM)", "Payment amount (RM)")} *</label><input name="amount" type="number" step="0.01" min="0.01" defaultValue={suggested || ""} required className="input" /></div>
@@ -99,7 +99,7 @@ export default function TenantPaymentForm({
           <div className="col-span-2"><label className="label">{L("Catatan", "Remarks")}</label><textarea name="remarks" rows={2} className="input" /></div>
         </div>
 
-        {success && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{L("Bayaran telah dihantar untuk pengesahan pemilik.", "Payment submitted for owner verification.")}</p>}
+        {success && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{L("Pembayaran berjaya dihantar dan sedang menunggu pengesahan pemilik.", "Payment submitted successfully and is awaiting owner verification.")}</p>}
         {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button disabled={busy} className="btn-primary mt-4">{busy ? "..." : L("Hantar Bayaran", "Submit Payment")}</button>
       </form>

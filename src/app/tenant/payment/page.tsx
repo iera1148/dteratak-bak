@@ -22,11 +22,13 @@ export default async function TenantPaymentPage() {
   }
 
   const openCharges = tenancy.rentalCharges
-    .filter((c) => c.status !== "PAID")
+    .filter((c) => ["PENDING", "PARTIALLY_PAID", "OVERDUE"].includes(c.status) && (c.published ?? true))
     .map((c) => ({
-      id: c.id, category: c.category, billingPeriod: c.billingPeriod,
+      id: c.id, category: c.category, description: c.description, billingPeriod: c.billingPeriod,
       amountDue: c.amountDue, dueDate: c.dueDate.toISOString(), status: c.status,
       paidSoFar: paidByCharge.get(c.id) || 0,
+      outstanding: Math.max(0, Math.round((c.amountDue - (paidByCharge.get(c.id) || 0)) * 100) / 100),
+      notes: c.notes,
     }));
 
   const setting = await prisma.ownerPaymentSetting.findUnique({ where: { propertyId: tenancy.propertyId } });

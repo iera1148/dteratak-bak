@@ -35,6 +35,25 @@ export async function POST(req: NextRequest) {
           const status = verifiedSum >= toCents(charge.amountDue) ? "PAID" : "PARTIALLY_PAID";
           await tx.rentalCharge.update({ where: { id: charge.id }, data: { status } });
         }
+      } else {
+        // multi-bill payment: allocate verified amount across PaymentAllocation rows (in order, oldest due first)
+        const allocations = await tx.paymentAllocation.findMany({ where: { paymentId: payment.id }, orderBy: { createdAt: "asc" } });
+        let remaining = toCents(payment.amount);
+        for (const a of allocations) {
+          if (remaining <= 0) break;
+          const c = await tx.rentalCharge.findUnique({ where: { id: a.rentalChargeId }, include: { payments: { where: { status: "VERIFIED" }, select: { amount: true } } } });
+          if (!c || ["PAID", "CANCELLED"].includes(c.status)) continue;
+          const paid = c.payments.reduce((s2, p) => s2 + toCents(p.amount), 0);
+          const outstanding = toCents(c.amountDue) - paid;
+          if (outstanding <= 0) continue;
+          const applied = Math.min(remaining, outstanding);
+          const newPaid = paid + applied;
+          await tx.rentalCharge.update({
+            where: { id: c.id },
+            data: { status: newPaid >= toCents(c.amountDue) ? "PAID" : "PARTIALLY_PAID" },
+          });
+          remaining -= applied;
+        }
       }
     });
     if (payment.tenantId) {

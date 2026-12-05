@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
 
   if (action === "ADD_CHARGE") {
     const category = String(body.category || "OTHER");
-    if (!["RENT", "ELECTRICITY", "WATER", "INTERNET", "MAINTENANCE", "DEPOSIT", "OTHER"].includes(category)) return jsonError("INVALID_CATEGORY");
+    if (!["RENT","ELECTRICITY","WATER","INTERNET","MAINTENANCE","DEPOSIT","OTHER","KEY_DEPOSIT","ADVANCE_RENT","REPAIR","CLEANING"].includes(category)) return jsonError("INVALID_CATEGORY");
     const amount = Number(body.amountDue);
     const dueDate = new Date(String(body.dueDate || ""));
     if (!amount || amount <= 0 || isNaN(dueDate.getTime())) return jsonError("MISSING_FIELDS");
@@ -120,9 +120,61 @@ export async function POST(req: NextRequest) {
     });
     if (existing) return jsonError("ALREADY_EXISTS", 409);
     const charge = await prisma.rentalCharge.create({
-      data: { ownerId: user.id, tenantId: tenancy.id, propertyId: tenancy.propertyId, category, billingPeriod, amountDue: amount, dueDate, status: dueDate < new Date() ? "OVERDUE" : "PENDING" },
+      data: {
+        ownerId: user.id, tenantId: tenancy.id, propertyId: tenancy.propertyId, category, billingPeriod,
+        amountDue: amount, dueDate, status: dueDate < new Date() ? "OVERDUE" : "PENDING",
+        description: body.description ? String(body.description) : null,
+        notes: body.notes ? String(body.notes) : null,
+        billDocPath: body.billDocPath ? String(body.billDocPath) : null,
+      },
     });
+    // notify tenant of the new bill
+    if (tenancy.profileId) {
+      const { notify } = await import("@/lib/notifications");
+      await notify({
+        recipientProfileId: tenancy.profileId,
+        notificationType: "NEW_CHARGE",
+        title: "Bil / Caj Baharu / New Bill or Charge",
+        message: `${tenancy.property.propertyName}: RM${amount} (${billingPeriod})`,
+      });
+    }
     return NextResponse.json({ ok: true, charge });
+  }
+
+  if (action === "EDIT_CHARGE") {
+    const charge = await prisma.rentalCharge.findFirst({ where: { id: String(body.chargeId), ownerId: user.id, status: { in: ["PENDING", "OVERDUE"] } } });
+    if (!charge) return jsonError("NOT_FOUND", 404);
+    if (charge.status === "PARTIALLY_PAID") return jsonError("PARTIALLY_PAID_RESTRICTED", 409);
+    const data: Record<string, unknown> = {};
+    if (body.amountDue !== undefined) data.amountDue = Number(body.amountDue);
+    if (body.dueDate) data.dueDate = new Date(String(body.dueDate));
+    if (body.description !== undefined) data.description = body.description ? String(body.description) : null;
+    if (body.notes !== undefined) data.notes = body.notes ? String(body.notes) : null;
+    if (body.billingPeriod) data.billingPeriod = String(body.billingPeriod);
+    await prisma.rentalCharge.update({ where: { id: charge.id }, data });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "CANCEL_CHARGE") {
+    const charge = await prisma.rentalCharge.findFirst({
+      where: { id: String(body.chargeId), ownerId: user.id },
+      include: { payments: { where: { status: "VERIFIED" }, select: { amount: true } } },
+    });
+    if (!charge) return jsonError("NOT_FOUND", 404);
+    if (charge.payments.length > 0) return jsonError("HAS_VERIFIED_PAYMENTS", 409);
+    await prisma.rentalCharge.update({ where: { id: charge.id }, data: { status: "CANCELLED", published: false } });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "DELETE_CHARGE") {
+    const charge = await prisma.rentalCharge.findFirst({
+      where: { id: String(body.chargeId), ownerId: user.id },
+      include: { payments: true },
+    });
+    if (!charge) return jsonError("NOT_FOUND", 404);
+    if (charge.payments.some((p) => p.status === "VERIFIED")) return jsonError("HAS_VERIFIED_PAYMENTS", 409);
+    await prisma.rentalCharge.delete({ where: { id: charge.id } });
+    return NextResponse.json({ ok: true });
   }
 
   return jsonError("INVALID_ACTION");
