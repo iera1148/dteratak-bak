@@ -33,6 +33,7 @@ export default async function OwnerSettingsPage() {
             showEmail: businessProfile.showEmail, showAddress: businessProfile.showAddress,
             showMaps: businessProfile.showMaps, showHours: businessProfile.showHours,
             showSocial: businessProfile.showSocial,
+            isPlatformContact: businessProfile.isPlatformContact,
           } : null}
           ownerDefaults={{ fullName: user.fullName, email: user.email, phone: user.phone || "" }}
         />

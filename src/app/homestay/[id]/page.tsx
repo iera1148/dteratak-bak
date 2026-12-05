@@ -114,7 +114,7 @@ export default async function HomestayDetailPage({ params }: { params: Promise<{
 
             {attractions.length > 0 && (
               <section>
-                <h2 className="text-lg font-bold text-[#123D32]">{t("nearby_attractions", lang)}</h2>
+                <h2 className="text-lg font-bold text-[#123D32]">{lang === "en" ? "Nearby Places" : "Tempat Berhampiran"}</h2>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {attractions.filter((a) => a.isPublished !== false).sort((x, y) => x.displayOrder - y.displayOrder).map((a) => {
                     const mapsUrl = a.latitude && a.longitude

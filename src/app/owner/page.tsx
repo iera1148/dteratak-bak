@@ -8,6 +8,8 @@ import {
   Home, Users, CalendarCheck, Banknote, TrendingUp, TrendingDown, Wallet, Clock,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
+import { ContactCard } from "@/components/ContactCard";
+import { prisma as prismaClient } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,8 @@ export default async function OwnerOverview() {
   if (!user) return null;
   const lang = await getLang();
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
+
+  const businessProfile = await prismaClient.businessProfile.findUnique({ where: { ownerId: user.id } });
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -132,6 +136,8 @@ export default async function OwnerOverview() {
           {notifications.length === 0 && <p className="text-sm text-gray-400">{t("no_notifications", lang)}</p>}
         </div>
       </div>
+
+      <ContactCard lang={lang} profile={businessProfile} />
 
       <div className="card p-5">
         <h2 className="mb-3 font-bold text-[#123D32]">{L("Tindakan Pantas", "Quick Actions")}</h2>

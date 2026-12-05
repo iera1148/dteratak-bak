@@ -7,7 +7,6 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PropertyForm from "@/components/PropertyForm";
 import PhotoManager from "@/components/PhotoManager";
-import AttractionManager from "@/components/AttractionManager";
 import PaymentSettingsForm from "@/components/PaymentSettingsForm";
 import PublishControls from "@/components/PublishControls";
 
@@ -40,7 +39,6 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
 
       <PhotoManager propertyId={property.id} images={property.images} lang={lang} />
       <PropertyForm key={property.updatedAt.toISOString()} lang={lang} existing={property} attractions={property.attractions} />
-      <AttractionManager propertyId={property.id} attractions={property.attractions} lang={lang} />
       <PaymentSettingsForm lang={lang} propertyId={property.id} setting={property.paymentSetting} contact={property.contact} />
     </div>
   );

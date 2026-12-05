@@ -31,9 +31,17 @@ export async function POST(req: NextRequest) {
   if (existing) {
     await prisma.businessProfile.update({ where: { ownerId: user.id }, data });
   } else {
-    await prisma.businessProfile.create({ data: { ownerId: user.id, ...data } });
+    // first profile becomes the designated platform contact automatically
+    const anyProfile = await prisma.businessProfile.findFirst();
+    await prisma.businessProfile.create({ data: { ownerId: user.id, isPlatformContact: !anyProfile, ...data } });
   }
-  return NextResponse.json({ ok: true });
+  // owner may claim/release the public platform contact designation
+  if (body.isPlatformContact === true) {
+    await prisma.businessProfile.updateMany({ where: { isPlatformContact: true }, data: { isPlatformContact: false } });
+    await prisma.businessProfile.update({ where: { ownerId: user.id }, data: { isPlatformContact: true } });
+  }
+  const saved = await prisma.businessProfile.findUnique({ where: { ownerId: user.id } });
+  return NextResponse.json({ ok: true, profile: saved });
 }
 
 // Profile photo upload

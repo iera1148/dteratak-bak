@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Home, CalendarCheck, CalendarDays, Users, UserPlus, Banknote,
-  CreditCard, FileText, Wrench, Receipt, BarChart3, Bell, Settings, LogOut, Menu, X,
+  CreditCard, FileText, Wrench, Receipt, BarChart3, Bell, Settings, LogOut, Menu, X, Contact,
+  History as HistoryIcon,
 } from "lucide-react";
 
 export default function OwnerSidebar({
@@ -26,6 +27,7 @@ export default function OwnerSidebar({
     { href: "/owner", icon: LayoutDashboard, label: L("Ringkasan", "Overview") },
     { href: "/owner/properties", icon: Home, label: L("Properti Saya", "My Properties") },
     { href: "/owner/bookings", icon: CalendarCheck, label: L("Tempahan Homestay", "Homestay Bookings") },
+    { href: "/owner/booking-history", icon: HistoryIcon, label: L("Sejarah Tempahan", "Booking History") },
     { href: "/owner/calendar", icon: CalendarDays, label: L("Kalendar Ketersediaan", "Availability Calendar") },
     { href: "/owner/tenants", icon: Users, label: L("Penyewa", "Tenants") },
     { href: "/owner/invitations", icon: UserPlus, label: L("Jemputan Penyewa", "Tenant Invitations") },
@@ -35,6 +37,7 @@ export default function OwnerSidebar({
     { href: "/owner/maintenance", icon: Wrench, label: L("Laporan Penyelenggaraan", "Maintenance Reports") },
     { href: "/owner/expenses", icon: Receipt, label: L("Perbelanjaan", "Expenses") },
     { href: "/owner/financial", icon: BarChart3, label: L("Laporan Kewangan", "Financial Reports") },
+    { href: "/owner/contact-info", icon: Contact, label: L("Maklumat Hubungan", "Contact Information") },
     { href: "/owner/notifications", icon: Bell, label: L("Pemberitahuan", "Notifications") },
     { href: "/owner/settings", icon: Settings, label: L("Tetapan", "Settings") },
   ];

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 
 export default async function PublicFooter({ lang }: { lang: Lang }) {
   const profile = await prisma.businessProfile.findFirst({
-    where: { owner: { role: "OWNER" }, showEmail: true, email: { not: "" } },
+    where: { owner: { role: "OWNER" }, showEmail: true, email: { not: "" }, isPlatformContact: true },
     orderBy: { createdAt: "asc" },
   });
   return (

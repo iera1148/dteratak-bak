@@ -104,8 +104,29 @@ export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body?.id) return jsonError("MISSING_FIELDS");
 
-  const existing = await prisma.property.findFirst({ where: { id: String(body.id), ownerId: user.id } });
+  const existing = await prisma.property.findFirst({
+    where: { id: String(body.id), ownerId: user.id },
+    include: { bookings: { select: { id: true, bookingStatus: true } }, tenancies: { select: { id: true, status: true } } },
+  });
   if (!existing) return jsonError("NOT_FOUND", 404);
+
+  // property type change restricted when dependent records exist
+  if (body.propertyType && body.propertyType !== existing.propertyType) {
+    const hasActive = existing.bookings.some((b) => ["PENDING", "APPROVED", "UNDER_REVIEW", "CONFIRMED", "CHECKED_IN"].includes(b.bookingStatus))
+      || existing.tenancies.some((t) => ["ACTIVE", "UPCOMING"].includes(t.status));
+    if (hasActive) {
+      return NextResponse.json(
+        { error: "TYPE_CHANGE_BLOCKED", message: "Jenis hartanah tidak boleh diubah kerana masih mempunyai tempahan aktif atau penyewa aktif. / Cannot change property type while active bookings or tenants exist." },
+        { status: 409 }
+      );
+    }
+    if ((body.propertyType === "HOMESTAY" && !body.pricePerNight) || (body.propertyType === "RENTAL" && !body.monthlyRent)) {
+      return NextResponse.json(
+        { error: "TYPE_CHANGE_MISSING_PRICE", message: "Nyatakan harga semalam / sewa bulanan sebelum menukar jenis hartanah. / Provide the nightly price or monthly rent when changing property type." },
+        { status: 400 }
+      );
+    }
+  }
 
   let data;
   try {

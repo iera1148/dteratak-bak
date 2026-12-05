@@ -390,6 +390,7 @@ model HomestayBooking {
   refunds      BookingRefund[]
   notifications Notification[]
   communications BookingCommunication[]
+  archivedAt     DateTime?
 
   @@index([ownerId, bookingStatus])
   @@index([propertyId, checkInDate, checkOutDate])
@@ -581,6 +582,7 @@ model BusinessProfile {
   showMaps           Boolean  @default(false)
   showHours          Boolean  @default(true)
   showSocial         Boolean  @default(true)
+  isPlatformContact  Boolean  @default(false) // designated profile shown on the public Contact Us page
   updatedAt          DateTime @updatedAt
   createdAt          DateTime @default(now())
 }

@@ -13,7 +13,7 @@ export default function BusinessProfileForm({
     businessAddress: string; mapsUrl: string; operatingHours: string; facebookUrl: string;
     instagramUrl: string; tiktokUrl: string; profilePhotoPath: string | null; shortDescription: string;
     showPhone: boolean; showWhatsapp: boolean; showEmail: boolean; showAddress: boolean; showMaps: boolean;
-    showHours: boolean; showSocial: boolean;
+    showHours: boolean; showSocial: boolean; isPlatformContact?: boolean;
   } | null;
   ownerDefaults: { fullName: string; email: string; phone: string };
 }) {
@@ -23,6 +23,7 @@ export default function BusinessProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState(profile?.profilePhotoPath || null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [isPlatform, setIsPlatform] = useState(Boolean(profile?.isPlatformContact));
   const L = (bm: string, en: string) => (lang === "en" ? en : bm);
   const p = profile;
 
@@ -35,6 +36,7 @@ export default function BusinessProfileForm({
     const payload: Record<string, unknown> = {};
     for (const f of ["displayName", "businessName", "phone", "whatsapp", "email", "businessAddress", "mapsUrl", "operatingHours", "facebookUrl", "instagramUrl", "tiktokUrl", "shortDescription"]) payload[f] = form.get(f) || "";
     for (const f of ["showPhone", "showWhatsapp", "showEmail", "showAddress", "showMaps", "showHours", "showSocial"]) payload[f] = form.get(f) === "on";
+    payload.isPlatformContact = form.get("isPlatformContact") === "on";
     const res = await fetch("/api/business-profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -107,6 +109,15 @@ export default function BusinessProfileForm({
 
       <div className="card p-6">
         <h3 className="font-bold text-[#123D32]">{L("Kawalan Paparan Awam", "Public Visibility Controls")}</h3>
+        <label className="mb-3 flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" name="isPlatformContact" defaultChecked={isPlatform} className="mt-1" />
+          <span>
+            {L(
+              "Guna profil ini sebagai maklumat hubungan rasmi pada halaman awam Hubungi Kami (untuk pemilik perniagaan utama D'Teratak Bak).",
+              "Use this profile as the official contact on the public Contact Us page (for the main D'Teratak Bak business owner)."
+            )}
+          </span>
+        </label>
         <p className="mt-1 text-xs text-gray-500">{L("Pilih maklumat yang dipaparkan secara awam di halaman Hubungi Kami.", "Choose which details appear publicly on the Contact Us page.")}</p>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           {visibility("showPhone", L("Paparkan telefon", "Show phone"), p?.showPhone ?? true)}

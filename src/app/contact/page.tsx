@@ -13,9 +13,8 @@ export default async function ContactPage() {
 
   // designated D'Teratak Bak business contact profile (first owner with a profile)
   const profile = await prisma.businessProfile.findFirst({
-    where: { owner: { role: "OWNER" } },
+    where: { owner: { role: "OWNER" }, isPlatformContact: true },
     include: { owner: { select: { fullName: true } } },
-    orderBy: { createdAt: "asc" },
   });
 
   const name = profile?.displayName || profile?.owner.fullName || "";

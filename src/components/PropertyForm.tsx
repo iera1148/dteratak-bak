@@ -30,7 +30,7 @@ export default function PropertyForm({
   const e = existing || {};
   const isEdit = Boolean(existing);
 
-  const [type, setType] = useState<string>(e.propertyType || "HOMESTAY");
+  const [type, setType] = useState<string>(e.propertyType || "");
   const [stateSel, setStateSel] = useState<string>(e.state || "");
   const [cityInput, setCityInput] = useState<string>(e.city || "");
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(
@@ -107,9 +107,10 @@ export default function PropertyForm({
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="label">{L("Jenis properti", "Property type")} *</label>
-            <select value={type} onChange={(ev) => setType(ev.target.value)} className="input" disabled={isEdit}>
-              <option value="HOMESTAY">{L("Homestay", "Homestay")}</option>
-              <option value="RENTAL">{L("Sewa Kediaman", "Residential Rental")}</option>
+            <select value={type} onChange={(ev) => setType(ev.target.value)} className="input" aria-label={L("Jenis hartanah", "Property type")}>
+              <option value="" disabled hidden>{L("Pilih jenis hartanah", "Select property type")}</option>
+              <option value="HOMESTAY">{L("Homestay / Penginapan", "Homestay")}</option>
+              <option value="RENTAL">{L("Rumah Sewa", "Residential Rental")}</option>
             </select>
           </div>
           <div className="col-span-2">
@@ -210,7 +211,7 @@ export default function PropertyForm({
       {type === "HOMESTAY" && coords && (
         <div className="card p-6">
           <h2 className="font-bold text-[#123D32]">{L("Tempat Menarik Berdekatan", "Nearby Places")}</h2>
-          <NearbyPlacesManager lang={lang} propertyId={e?.id || ""} hasCoords={Boolean(coords && e?.id)} attractions={attractions} />
+          <NearbyPlacesManager lang={lang} propertyId={e?.id || ""} attractions={attractions} propertyCoords={coords} />
         </div>
       )}
 
