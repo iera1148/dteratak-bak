@@ -586,3 +586,14 @@ model BusinessProfile {
   updatedAt          DateTime @updatedAt
   createdAt          DateTime @default(now())
 }
+
+model InvitationCommunication {
+  id          String   @id @default(cuid())
+  invitationId String
+  ownerId     String
+  activity    String   // GENERATED WHATSAPP_OPENED EMAIL_DRAFT_OPENED COPIED PDF_GENERATED PIN_REGENERATED REVOKED REGISTRATION_COMPLETED
+  channel     String
+  createdAt   DateTime @default(now())
+
+  @@index([invitationId])
+}

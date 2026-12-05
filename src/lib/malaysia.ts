@@ -63,3 +63,94 @@ export function formatDurationLabel(minutes: number, lang: "bm" | "en"): string 
   if (m === 0) return lang === "en" ? (h === 1 ? "1 hour" : `${h} hours`) : (h === 1 ? "1 jam" : `${h} jam`);
   return lang === "en" ? `${h}h ${m}m` : `${h} jam ${m} minit`;
 }
+
+// Tenant invitation message templates (V5.1)
+export function buildInvitationMessage(opts: {
+  lang: "bm" | "en";
+  tenantName: string;
+  propertyName: string;
+  propertyAddress: string;
+  pin: string;
+  expiresAt: Date;
+  registrationUrl: string;
+  ownerName?: string;
+  ownerPhone?: string;
+  businessName?: string;
+  additionalMessage?: string;
+}): string {
+  const exp = opts.expiresAt.toLocaleString(opts.lang === "en" ? "en-MY" : "ms-MY", {
+    day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kuala_Lumpur",
+  });
+  if (opts.lang === "en") {
+    return `Hello ${opts.tenantName},
+
+Welcome to D'Teratak Bak!
+
+You have been invited to register as a tenant for the following rental property:
+
+Property Name: ${opts.propertyName}
+Address: ${opts.propertyAddress}
+
+Registration Details:
+
+Invitation PIN: ${opts.pin}
+PIN Expiration: ${exp}
+
+Registration Link:
+${opts.registrationUrl}
+
+Please follow these steps:
+
+1. Open the registration link above.
+2. Enter your invitation PIN.
+3. Complete your personal information.
+4. Create your account password.
+5. Log in to the D'Teratak Bak Tenant Portal.
+
+Through the tenant portal, you can manage monthly rental payments, utility bills, payment receipts, tenancy agreements and maintenance requests.
+${opts.additionalMessage ? `\n${opts.additionalMessage}\n` : ""}
+This PIN can only be used once. Please complete your registration before it expires and do not share your PIN with anyone else.
+
+If you have any questions, please contact D'Teratak Bak management.${opts.ownerPhone ? `\nContact: ${opts.ownerName || ""} — ${opts.ownerPhone}` : ""}
+
+Thank you.
+
+D'Teratak Bak
+Your Comfort, Made Simple.`;
+  }
+  return `Assalamualaikum dan salam sejahtera, ${opts.tenantName}.
+
+Selamat datang ke D'Teratak Bak!
+
+Anda telah dijemput untuk mendaftar sebagai penyewa bagi kediaman berikut:
+
+Nama Rumah: ${opts.propertyName}
+Alamat: ${opts.propertyAddress}
+
+Maklumat Pendaftaran:
+
+PIN Jemputan: ${opts.pin}
+Tarikh Luput PIN: ${exp}
+
+Pautan Pendaftaran:
+${opts.registrationUrl}
+
+Sila ikuti langkah berikut:
+
+1. Klik pautan pendaftaran di atas.
+2. Masukkan PIN jemputan yang diberikan.
+3. Lengkapkan maklumat peribadi anda.
+4. Cipta kata laluan untuk akaun anda.
+5. Log masuk ke Portal Penyewa D'Teratak Bak.
+
+Melalui portal penyewa, anda boleh menguruskan bayaran sewa bulanan, bil utiliti, resit pembayaran, perjanjian sewaan dan permohonan penyelenggaraan.
+${opts.additionalMessage ? `\n${opts.additionalMessage}\n` : ""}
+PIN ini hanya boleh digunakan sekali. Sila lengkapkan pendaftaran sebelum tarikh luput dan jangan kongsikan PIN ini kepada pihak lain.
+
+Sekiranya anda mempunyai sebarang pertanyaan, sila hubungi pihak pengurusan D'Teratak Bak.${opts.ownerPhone ? `\nHubungi: ${opts.ownerName || ""} — ${opts.ownerPhone}` : ""}
+
+Terima kasih.
+
+D'Teratak Bak
+Tempat Selesa, Urusan Lebih Mudah.`;
+}
