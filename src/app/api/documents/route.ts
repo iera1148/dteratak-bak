@@ -47,10 +47,11 @@ export async function PUT(req: NextRequest) {
   });
 
   const year = new Date().getFullYear();
-  const count = await prisma.tenancyAgreement.count();
+  const refs = await prisma.tenancyAgreement.findMany({ where: { agreementReference: { startsWith: `DTB-AGR-${year}-` } }, select: { agreementReference: true } });
+  const maxSeq = refs.reduce((m, r) => Math.max(m, parseInt(r.agreementReference.split("-")[3], 10) || 0), 0);
   const agreement = await prisma.tenancyAgreement.create({
     data: {
-      agreementReference: `DTB-AGR-${year}-${String(count + 1).padStart(4, "0")}`,
+      agreementReference: `DTB-AGR-${year}-${String(maxSeq + 1).padStart(4, "0")}`,
       ownerId: user.id,
       tenantId: tenancy.id,
       propertyId: tenancy.propertyId,

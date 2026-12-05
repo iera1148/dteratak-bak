@@ -31,7 +31,7 @@ export default async function OwnerAgreementsPage() {
   });
   const agreements = await prisma.tenancyAgreement.findMany({
     where: { ownerId: user.id },
-    include: { tenancy: { include: { tenant: { select: { fullName: true } }, property: { select: { propertyName: true } } } }, versions: { orderBy: { versionNumber: "desc" } } },
+    include: { tenancy: { include: { tenant: { select: { fullName: true, phone: true, email: true } }, property: { select: { propertyName: true } } } }, versions: { orderBy: { versionNumber: "desc" } } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -92,7 +92,13 @@ export default async function OwnerAgreementsPage() {
                         hasGenerated: Boolean(a.generatedPdfPath),
                         hasSigned: Boolean(a.signedDocumentPath),
                         versions: a.versions.map((v) => ({ versionNumber: v.versionNumber, createdAt: v.createdAt.toISOString(), path: v.documentStoragePath })),
-                      }} />
+                      }}
+                      tenantName={a.tenancy.tenant?.fullName || ""}
+                      tenantPhone={a.tenancy.tenant?.phone || ""}
+                      tenantEmail={a.tenancy.tenant?.email || ""}
+                      propertyName={a.tenancy.property.propertyName}
+                      tenancyStart={a.tenancyStartDate ? fmtDate(a.tenancyStartDate, lang) : ""}
+                      tenancyEnd={a.tenancyEndDate ? fmtDate(a.tenancyEndDate, lang) : ""} />
                     </td>
                   </tr>
                 );

@@ -2,6 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
+
+// Collision-proof agreement reference: max sequence per year + retry (count-based generation collides after deletions)
+async function nextAgreementReference(ownerId: string): Promise<string> {
+  const year = new Date().getFullYear();
+  const refs = await prisma.tenancyAgreement.findMany({
+    where: { agreementReference: { startsWith: `DTB-AGR-${year}-` } },
+    select: { agreementReference: true },
+  });
+  const maxSeq = refs.reduce((m, r) => Math.max(m, parseInt(r.agreementReference.split("-")[3], 10) || 0), 0);
+  return `DTB-AGR-${year}-${String(maxSeq + 1).padStart(4, "0")}`;
+}
+
+async function createWithRefRetry(createFn: (ref: string) => Promise<any>): Promise<any> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const ref = await nextAgreementReference("");
+    try {
+      return await createFn(ref);
+    } catch (e: any) {
+      if (e?.code === "P2002" && attempt < 4) continue;
+      throw e;
+    }
+  }
+  throw new Error("REFERENCE_EXHAUSTED");
+}
+
+
 import { defaultTemplate } from "@/lib/agreement-template";
 import { addMoney } from "@/lib/utils";
 import { notify } from "@/lib/notifications";
@@ -45,10 +71,6 @@ export async function POST(req: NextRequest) {
     const lang = body.language === "en" ? "en" : "bm";
     const content = body.content || defaultTemplate(lang);
 
-    const year = new Date().getFullYear();
-    const count = await prisma.tenancyAgreement.count({ where: { ownerId: user.id } });
-    const ref = `DTB-AGR-${year}-${String(count + 1).padStart(4, "0")}`;
-
     const landlord = {
       fullName: tenancy.owner.fullName,
       phone: tenancy.owner.phone || "",
@@ -83,7 +105,8 @@ export async function POST(req: NextRequest) {
       totalInitialPayment: addMoney(securityDeposit, utilityDeposit, advanceRental),
     };
 
-    const agreement = await prisma.tenancyAgreement.create({
+    const agreement = await createWithRefRetry(async (ref) =>
+      prisma.tenancyAgreement.create({
       data: {
         agreementReference: ref,
         ownerId: user.id,
@@ -103,7 +126,7 @@ export async function POST(req: NextRequest) {
         documentTitle: lang === "en" ? "RESIDENTIAL TENANCY AGREEMENT" : "SURAT PERJANJIAN PENYEWAAN RUMAH",
         status: "ACTIVE",
       },
-    });
+      }));
     return NextResponse.json({ ok: true, agreement });
   }
 
@@ -112,11 +135,10 @@ export async function POST(req: NextRequest) {
       where: { id: String(body.agreementId), ownerId: user.id },
     });
     if (!source) return jsonError("NOT_FOUND", 404);
-    const year = new Date().getFullYear();
-    const count = await prisma.tenancyAgreement.count({ where: { ownerId: user.id } });
-    const agreement = await prisma.tenancyAgreement.create({
+    const agreement = await createWithRefRetry(async (ref) =>
+      prisma.tenancyAgreement.create({
       data: {
-        agreementReference: `DTB-AGR-${year}-${String(count + 1).padStart(4, "0")}`,
+        agreementReference: ref,
         ownerId: user.id,
         tenantId: source.tenantId,
         propertyId: source.propertyId,
@@ -137,7 +159,7 @@ export async function POST(req: NextRequest) {
         documentTitle: source.documentTitle,
         status: "ACTIVE",
       },
-    });
+      }));
     return NextResponse.json({ ok: true, agreement });
   }
 

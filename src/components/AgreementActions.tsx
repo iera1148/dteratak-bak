@@ -4,14 +4,23 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileDown, Send, Upload, History } from "lucide-react";
 
+import { MessageCircle, Mail } from "lucide-react";
+import { waLink } from "@/lib/utils";
+
 export default function AgreementActions({
-  lang, agreement,
+  lang, agreement, tenantName, tenantPhone, tenantEmail, propertyName, tenancyStart, tenancyEnd,
 }: {
   lang: "bm" | "en";
   agreement: {
     id: string; reference: string; status: string; hasGenerated: boolean; hasSigned: boolean;
     versions: { versionNumber: number; createdAt: string; path: string | null }[];
   };
+  tenantName?: string;
+  tenantPhone?: string;
+  tenantEmail?: string;
+  propertyName?: string;
+  tenancyStart?: string;
+  tenancyEnd?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -37,6 +46,46 @@ export default function AgreementActions({
           <a href={`/api/agreements/${agreement.id}?kind=generated`} target="_blank" className="btn-outline !py-1 !px-2 text-xs">
             <FileDown size={13} /> PDF
           </a>
+        )}
+        {agreement.hasGenerated && tenantPhone && (
+          <a target="_blank" rel="noreferrer"
+            href={waLink(tenantPhone, lang === "en"
+              ? `Hello ${tenantName},
+
+The Tenancy Agreement for ${propertyName} has been prepared for your review.
+
+Agreement No: ${agreement.reference}
+Tenancy Period: ${tenancyStart || ""} to ${tenancyEnd || ""}
+
+Please log in to the D'Teratak Bak Tenant Portal to review and download your agreement.
+
+Please contact management if you have any questions before signing.
+
+Thank you.
+D'Teratak Bak`
+              : `Assalamualaikum dan salam sejahtera, ${tenantName}.
+
+Surat Perjanjian Sewa Rumah bagi ${propertyName} telah disediakan untuk semakan anda.
+
+No. Perjanjian: ${agreement.reference}
+Tempoh Sewaan: ${tenancyStart || ""} hingga ${tenancyEnd || ""}
+
+Sila log masuk ke Portal Penyewa D'Teratak Bak untuk menyemak dan memuat turun surat perjanjian anda.
+
+Sila hubungi pihak pengurusan sekiranya terdapat sebarang pertanyaan sebelum perjanjian ditandatangani.
+
+Terima kasih.
+D'Teratak Bak`)}
+            className="btn-outline !py-1 !px-2 text-xs"><MessageCircle size={13} /> WhatsApp</a>
+        )}
+        {agreement.hasGenerated && tenantEmail && (
+          <a target="_blank" rel="noreferrer"
+            href={`mailto:${tenantEmail}?subject=${encodeURIComponent(lang === "en" ? `Tenancy Agreement – D'Teratak Bak | ${propertyName}` : `Perjanjian Sewaan – D'Teratak Bak | ${propertyName}`)}&body=${encodeURIComponent(lang === "en" ? `Hello ${tenantName},
+
+Your tenancy agreement (${agreement.reference}) for ${propertyName} is ready. Please log in to the Tenant Portal to view and download it.` : `Salam sejahtera ${tenantName},
+
+Perjanjian sewaan anda (${agreement.reference}) bagi ${propertyName} telah sedia. Sila log masuk ke Portal Penyewa untuk melihat dan memuat turun.`)}`}
+            className="btn-outline !py-1 !px-2 text-xs"><Mail size={13} /> Email</a>
         )}
         {agreement.hasSigned && (
           <a href={`/api/agreements/${agreement.id}?kind=signed`} target="_blank" className="btn-outline !py-1 !px-2 text-xs">
