@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, Trash2, Eye, EyeOff, Star, RefreshCw, Pencil, Plus, Check } from "lucide-react";
 import { SEARCH_RADIUS_OPTIONS, TRAVEL_DURATION_OPTIONS, formatDurationLabel } from "@/lib/malaysia";
@@ -283,8 +284,20 @@ function AddEditModal({
     }, initial?.id);
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onCancel}>
+  // Portal to document.body — this modal is rendered inside the property <form>;
+  // nested <form> tags are invalid HTML and caused the modal to vanish on submit.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); return () => setMounted(false); }, []);
+  if (!mounted) return null;
+
+  function requestCancel() {
+    const hasData = name.trim() || address.trim() || distance || travel || notes || desc;
+    if (!initial && hasData && !confirm(lang === "en" ? "Discard unsaved nearby place information?" : "Buang maklumat tempat yang belum disimpan?")) return;
+    onCancel();
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" >
       <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h3 className="font-bold text-[#123D32]">{initial ? L("Edit Tempat Berhampiran", "Edit Nearby Place") : L("Tambah Tempat Berhampiran", "Add Nearby Place")}</h3>
 
@@ -358,10 +371,11 @@ function AddEditModal({
         </div>
 
         <div className="mt-5 flex gap-2">
-          <button disabled={busy} className="btn-primary">{busy ? "..." : L("Simpan", "Save")}</button>
-          <button type="button" onClick={onCancel} className="btn-outline">{L("Batal", "Cancel")}</button>
+          <button disabled={busy} className="btn-primary">{busy ? (initial ? L("Menyimpan...", "Saving...") : L("Menyimpan tempat...", "Saving place...")) : (initial ? L("Simpan Perubahan", "Save Changes") : L("Simpan Tempat", "Save Place"))}</button>
+          <button type="button" onClick={requestCancel} className="btn-outline">{L("Batal", "Cancel")}</button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 }
