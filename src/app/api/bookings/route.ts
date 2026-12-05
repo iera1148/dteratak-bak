@@ -7,6 +7,15 @@ import { notify } from "@/lib/notifications";
 
 // Public booking submission — no account required.
 export async function POST(req: NextRequest) {
+  try {
+    return await handlePost(req);
+  } catch (e: any) {
+    console.error("[booking] submission failed:", e?.code || e?.message);
+    return NextResponse.json({ error: "SERVER_ERROR" }, { status: 500 });
+  }
+}
+
+async function handlePost(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "local";
   if (!await rateLimit(`booking:${ip}`, 5, 60_000, prisma)) return jsonError("RATE_LIMITED", 429);
 
@@ -70,14 +79,23 @@ export async function POST(req: NextRequest) {
   else if (depositType === "FIXED") requiredDeposit = Math.min(total, property.depositValue);
   // NONE => 0
 
-  // Booking reference
+  // Booking reference: derive from max existing sequence (count-based generation collides
+  // after deletions) and retry on the rare concurrent-insert race.
   const year = new Date().getFullYear();
-  const count = await prisma.homestayBooking.count();
-  const bookingReference = `DTB-${year}-${String(count + 1).padStart(4, "0")}`;
-
-  const booking = await prisma.homestayBooking.create({
-    data: {
-      bookingReference,
+  let bookingReference = "";
+  let booking: any = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    // fetch existing refs for the year and compute max sequence (count-based generation collides after deletions)
+    const refs = await prisma.homestayBooking.findMany({
+      where: { bookingReference: { startsWith: `DTB-${year}-` } },
+      select: { bookingReference: true },
+    });
+    const maxSeq = refs.reduce((m, r) => Math.max(m, parseInt(r.bookingReference.split("-")[2], 10) || 0), 0);
+    bookingReference = `DTB-${year}-${String(maxSeq + 1).padStart(4, "0")}`;
+    try {
+      booking = await prisma.homestayBooking.create({
+        data: {
+          bookingReference,
       ownerId: property.ownerId,
       propertyId: property.id,
       guestName,
@@ -104,8 +122,14 @@ export async function POST(req: NextRequest) {
         balancePolicy: property.balancePolicy,
         cashAllowed: property.cashAllowed,
       }),
-    },
-  });
+        },
+      });
+      break;
+    } catch (e: any) {
+      if (e?.code === "P2002" && attempt < 4) continue; // concurrent reference race — retry
+      throw e;
+    }
+  }
 
   await prisma.bookingStatusHistory.create({
     data: { bookingId: booking.id, previousStatus: "PENDING", newStatus: "PENDING", remarks: "Booking request submitted" },

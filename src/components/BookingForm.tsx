@@ -61,9 +61,12 @@ export default function BookingForm({
         NOT_AVAILABLE: L("Tarikh yang dipilih tidak tersedia.", "Selected dates are not available."),
         PENDING_EXISTS: L("Terdapat permohonan lain untuk tarikh ini. Sila cuba tarikh lain atau hubungi pemilik.", "Another request exists for these dates. Try different dates or contact the owner."),
         TERMS_REQUIRED: L("Sila persetujui terma tempahan.", "Please agree to the booking terms."),
-        RATE_LIMITED: L("Terlalu banyak percubaan. Sila cuba lagi nanti.", "Too many attempts. Please try again later."),
+        RATE_LIMITED: L("Terlalu banyak percubaan. Sila cuba lagi dalam satu minit.", "Too many attempts. Please try again in a minute."),
+        INVALID_PHONE: L("Nombor telefon tidak sah. Guna format Malaysia, cth. 0123456789.", "Invalid phone number. Use a Malaysian format, e.g. 0123456789."),
+        NOT_FOUND: L("Homestay tidak dijumpai atau tidak lagi menerima tempahan.", "Homestay not found or no longer accepting bookings."),
+        SERVER_ERROR: L("Permohonan tidak dapat dihantar buat masa ini. Maklumat anda masih dalam borang. Sila cuba lagi.", "Submission temporarily unavailable. Your information is still in the form. Please try again."),
       };
-      setError(map[data.error] || L("Ralat berlaku. Sila cuba lagi.", "An error occurred. Please try again."));
+      setError(map[data.error] || L("Permohonan tempahan tidak dapat dihantar. Maklumat anda masih dalam borang. Sila cuba lagi.", "Submission failed. Your information is still in the form. Please try again."));
       return;
     }
     setSuccess({ ref: data.bookingReference, path: data.trackingPath, total: data.total, deposit: data.requiredDeposit });
