@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
-import { saveFile, readFile, contentTypeFor } from "@/lib/storage";
+import { saveFile, readFile, contentTypeFor, deleteFile } from "@/lib/storage";
 import { notify } from "@/lib/notifications";
 import PDFDocument from "pdfkit";
 
@@ -305,4 +305,60 @@ async function renderAgreementPdf(agreement: any): Promise<Buffer> {
 
   doc.end();
   return done;
+}
+
+// DELETE an eligible agreement permanently.
+// Eligible: DRAFT, GENERATED, REJECTED, CANCELLED, EXPIRED, TERMINATED, ARCHIVED,
+// or AWAITING_SIGNATURE that the tenant has NOT acknowledged.
+// Protected (must archive/terminate instead): SIGNED_ACTIVE, or acknowledged/published awaiting-signature docs.
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getSessionUser();
+  if (!user || user.role !== "OWNER") return jsonError("UNAUTHORIZED", 401);
+  const { id } = await params;
+
+  const agreement = await prisma.tenancyAgreement.findFirst({
+    where: { id, ownerId: user.id },
+    include: { versions: { select: { documentStoragePath: true } } },
+  });
+  if (!agreement) return jsonError("NOT_FOUND", 404);
+
+  const PROTECTED = ["SIGNED_ACTIVE"];
+  const acknowledged = agreement.acknowledgedAt !== null;
+  if (PROTECTED.includes(agreement.agreementStatus) || acknowledged) {
+    return NextResponse.json(
+      {
+        error: "PROTECTED_AGREEMENT",
+        message: "Surat perjanjian ini telah dipersetujui atau ditandatangani. Sila gunakan fungsi arkib atau penamatan perjanjian. / This agreement has already been accepted or signed. Please use the archive or termination function.",
+      },
+      { status: 409 }
+    );
+  }
+
+  // collect storage paths for cleanup AFTER db commit (generated PDF, versions, legacy upload)
+  const paths: string[] = [];
+  if (agreement.generatedPdfPath) paths.push(agreement.generatedPdfPath);
+  if (agreement.documentStoragePath) paths.push(agreement.documentStoragePath);
+  if (agreement.signedDocumentPath) paths.push(agreement.signedDocumentPath);
+  for (const v of agreement.versions) if (v.documentStoragePath) paths.push(v.documentStoragePath);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.agreementVersion.deleteMany({ where: { agreementId: agreement.id } });
+    await tx.tenancyAgreement.delete({ where: { id: agreement.id } });
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        actionType: "AGREEMENT_DELETED",
+        entityType: "tenancyAgreement",
+        entityId: agreement.id,
+        metadata: JSON.stringify({ reference: agreement.agreementReference, status: agreement.agreementStatus, files: paths.length }),
+      },
+    });
+  });
+
+  // storage cleanup after successful commit
+  for (const p of paths) {
+    try { await deleteFile("agreements", p); } catch { /* retry-safe */ }
+  }
+
+  return NextResponse.json({ ok: true, deleted: true, filesRemoved: paths.length });
 }

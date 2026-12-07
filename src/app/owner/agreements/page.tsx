@@ -91,6 +91,7 @@ export default async function OwnerAgreementsPage() {
                         status: a.agreementStatus,
                         hasGenerated: Boolean(a.generatedPdfPath),
                         hasSigned: Boolean(a.signedDocumentPath),
+                        acknowledged: Boolean(a.acknowledgedAt),
                         versions: a.versions.map((v) => ({ versionNumber: v.versionNumber, createdAt: v.createdAt.toISOString(), path: v.documentStoragePath })),
                       }}
                       tenantName={a.tenancy.tenant?.fullName || ""}
