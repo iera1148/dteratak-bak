@@ -95,7 +95,7 @@ npm run build && npm start
 
 | Role | Email | Password |
 |---|---|---|
-| Owner | `haikyulah1234@gmail.com` | `Password123` |
+| Owner | `owner@dteratak.test` | `Password123` |
 | Tenant | `redzakim12@gmail.com` | `Password123` |
 
 Demo bookings (`DTB-2026-…`) can be tracked via **Semak Tempahan / Track Booking** using the booking reference.
