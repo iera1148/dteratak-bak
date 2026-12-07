@@ -4,6 +4,7 @@ import { getLang } from "@/lib/api";
 import { t, fmtDate } from "@/lib/i18n";
 import InviteTenantForm from "@/components/InviteTenantForm";
 import RevokeInvitationButton from "@/components/RevokeInvitationButton";
+import DeletePinButton from "@/components/DeletePinButton";
 import StatusBadge from "@/components/StatusBadge";
 import { UserPlus } from "lucide-react";
 
@@ -95,7 +96,12 @@ export default async function OwnerInvitationsPage() {
                     <td className="table-td text-xs">{fmtDate(inv.createdAt, lang)}</td>
                     <td className="table-td text-xs">{fmtDate(inv.pinExpiresAt, lang)}</td>
                     <td className="table-td"><StatusBadge status={st} lang={lang} /></td>
-                    <td className="table-td">{st === "ACTIVE" && <RevokeInvitationButton id={inv.id} lang={lang} />}</td>
+                    <td className="table-td">
+                      <div className="flex flex-wrap gap-1">
+                        {st === "ACTIVE" && <RevokeInvitationButton id={inv.id} lang={lang} />}
+                        <DeletePinButton id={inv.id} lang={lang} used={st === "USED"} />
+                      </div>
+                    </td>
                   </tr>
                 );
               })}

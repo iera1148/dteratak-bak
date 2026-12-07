@@ -6,17 +6,19 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Home, CalendarCheck, CalendarDays, Users, UserPlus, Banknote,
   CreditCard, FileText, Wrench, Receipt, BarChart3, Bell, Settings, LogOut, Menu, X, Contact,
-  History as HistoryIcon,
+  UserCog, History as HistoryIcon,
 } from "lucide-react";
 
 export default function OwnerSidebar({
   lang,
   fullName,
   unread,
+  isAdmin,
 }: {
   lang: "bm" | "en";
   fullName: string;
   unread: number;
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -39,6 +41,7 @@ export default function OwnerSidebar({
     { href: "/owner/financial", icon: BarChart3, label: L("Laporan Kewangan", "Financial Reports") },
     { href: "/owner/contact-info", icon: Contact, label: L("Maklumat Hubungan", "Contact Information") },
     { href: "/owner/notifications", icon: Bell, label: L("Pemberitahuan", "Notifications") },
+    ...(isAdmin ? [{ href: "/owner/users", icon: UserCog, label: L("Pengurusan Akaun", "User Management") }] : []),
     { href: "/owner/settings", icon: Settings, label: L("Tetapan", "Settings") },
   ];
 

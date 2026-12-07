@@ -15,7 +15,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-[#FAF8F2]">
-      <OwnerSidebar lang={lang} fullName={user.fullName} unread={unread} />
+      <OwnerSidebar lang={lang} fullName={user.fullName} unread={unread} isAdmin={user.isAdmin} />
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-100 bg-white px-4 pl-16 lg:pl-8">
           <h1 className="text-lg font-bold text-[#123D32]">{lang === "en" ? "Owner Dashboard" : "Papan Pemuka Pemilik"}</h1>

@@ -9,6 +9,9 @@ export type SessionUser = {
   email: string;
   phone: string | null;
   role: "OWNER" | "TENANT";
+  isAdmin: boolean;
+  isActive: boolean;
+  mustChangePassword: boolean;
   preferredLanguage: string;
 };
 
@@ -59,6 +62,9 @@ export const getSessionUser = cache(async function _getSessionUser(): Promise<Se
     email: p.email,
     phone: p.phone,
     role: p.role as "OWNER" | "TENANT",
+    isAdmin: p.isAdmin,
+    isActive: p.isActive,
+    mustChangePassword: p.mustChangePassword,
     preferredLanguage: p.preferredLanguage,
   };
 });

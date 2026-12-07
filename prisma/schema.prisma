@@ -17,6 +17,10 @@ model Profile {
   passwordHash      String
   role              String // OWNER | TENANT
   preferredLanguage String   @default("bm")
+  isAdmin           Boolean  @default(false) // system administrator (User Management access)
+  isActive          Boolean  @default(true)  // deactivated accounts cannot log in
+  mustChangePassword Boolean @default(false) // forced change after admin temp-password reset
+  lastLoginAt       DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

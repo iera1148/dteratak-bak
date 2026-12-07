@@ -19,6 +19,11 @@ export async function POST(req: NextRequest) {
     return jsonError("INVALID_CREDENTIALS", 401);
   }
 
+  if (!profile.isActive) {
+    return NextResponse.json({ error: "ACCOUNT_DEACTIVATED" }, { status: 403 });
+  }
+  await prisma.profile.update({ where: { id: profile.id }, data: { lastLoginAt: new Date() } });
   await createSession(profile.id);
-  return NextResponse.json({ ok: true, role: profile.role });
+  // force password change redirect handled client-side via mustChangePassword flag
+  return NextResponse.json({ ok: true, role: profile.role, mustChangePassword: profile.mustChangePassword });
 }
